@@ -755,7 +755,7 @@
             <circle cx="12" cy="10" r="2" fill="#FFFFFF"/>
           </svg>
         </div>
-        <span class="side-label" id="count-label">0/1</span>
+        <span class="side-label" id="count-label">0/2</span>
       </button>
 
             <!-- Tengah: Kapsul Frosted Glass (Tarik / Tertangkap) -->
@@ -806,10 +806,11 @@
             <input type="text" id="input-key" placeholder="sb_publishable_..." />
         </div>
         <div class="form-group">
-            <label for="input-target">Fauna yang diburu (ID Supabase)</label>
+            <label for="input-target">Target Fauna</label>
             <select id="input-target">
-                <option value="harimau_sumatra">Harimau Sumatra — harimau_sumatra</option>
-                <option value="badak_sumatra">Badak Sumatra — badak_sumatra</option>
+                <option value="all">Otomatis (Semua: Harimau & Badak)</option>
+                <option value="harimau_sumatra">Khusus Harimau Sumatra (harimau_sumatra)</option>
+                <option value="badak_sumatra">Khusus Badak Sumatra (badak_sumatra)</option>
             </select>
         </div>
         <button class="btn-save" onclick="saveCredentials()">Simpan & Hubungkan</button>
@@ -829,7 +830,8 @@
     <script>
         const DEFAULT_URL = 'https://lkyunvagzbodtmvbdfdm.supabase.co';
         const DEFAULT_KEY = 'sb_publishable_CRMI4bAg4seaGDWpY-CfEw_pqKDzO1z';
-        const DEFAULT_TARGET = 'harimau_sumatra';
+        const DEFAULT_TARGET = 'all';
+        const CLASS_TO_ID = { 0: 'harimau_sumatra', 1: 'badak_sumatra', 2: 'merak_jawa' };
         const FAUNA_CLASS_IDS = { harimau_sumatra: 0, badak_sumatra: 1, merak_jawa: 2 };
         const FAUNA_CLASS_NAMES = { 0: 'Harimau Sumatra', 1: 'Badak Sumatra', 2: 'Merak Jawa' };
         const DEFAULT_HINT_MSG = 'Arahkan fauna yang dipilih ke tengah layar, lalu tarik dan lepaskan anak panah untuk menangkapnya!';
@@ -839,6 +841,8 @@
         const TARGET_CENTER_TOLERANCE = 0.20; // Hanya hewan di area tengah layar (reticle busur)
 
         let currentCenterAnimal = null; // Menyimpan hewan yang berada pas di tengah layar
+        let faunaStateMap = {};         // Menyimpan data semua fauna dari Supabase
+        let activeTargetFauna = null;   // Fauna yang sedang aktif dibidik di tengah layar
 
         // Deteksi warna HSV untuk harimau galaxy (ungu/biru/magenta)
         // Jika model ONNX tidak tersedia, fallback ke deteksi warna.
@@ -974,7 +978,7 @@
             renderBowTension(currentPull, true);
 
             const targetText = document.getElementById('target-text');
-            const targetName = currentFauna ? currentFauna.name : 'Target';
+            const targetName = activeTargetFauna ? activeTargetFauna.name : (currentFauna ? currentFauna.name : 'Target');
 
             if (currentPull >= FIRE_THRESHOLD) {
                 bowStage.classList.add('ready-to-fire');
@@ -1116,17 +1120,29 @@
                 // Hanya render label untuk hewan di tengah layar (abaikan hewan di samping)
                 renderDetectionLabels(centerCandidate ? [centerCandidate] : []);
 
-                // Target misi aktif
-                const targetClassId = FAUNA_CLASS_IDS[currentTargetId] ?? 0;
+                // Tentukan fauna ID dari hewan di tengah layar
+                const faunaId = centerCandidate !== null ? CLASS_TO_ID[centerCandidate.cls] : null;
+                const detectedFauna = faunaId ? (faunaStateMap[faunaId] || {
+                    id: faunaId,
+                    name: FAUNA_CLASS_NAMES[centerCandidate.cls] || faunaId,
+                    island: 'Sumatra',
+                    is_caught: false
+                }) : null;
 
-                // Trigger HANYA jika hewan DI TENGAH cocok dengan target misi!
-                // Jika hewan di samping (atau hewan lain di tengah), trigger tidak akan aktif.
-                const isTargetInCenter = centerCandidate !== null && centerCandidate.cls === targetClassId;
+                // Cek kesesuaian target (mode 'all' / 'auto' menerima Harimau maupun Badak)
+                const isTargetMatching = detectedFauna !== null && (
+                    currentTargetId === 'all' ||
+                    currentTargetId === 'auto' ||
+                    currentTargetId === detectedFauna.id ||
+                    !currentTargetId
+                );
+
+                const isTargetInCenter = isTargetMatching;
                 consecutiveNoDetect = isTargetInCenter ? 0 : consecutiveNoDetect + 1;
-                updateDetectionState(isTargetInCenter, centerCandidate);
+                updateDetectionState(isTargetInCenter, centerCandidate, detectedFauna);
             } catch (error) {
                 console.error('Inferensi kamera gagal:', error);
-                renderDetectionLabels([]); updateDetectionState(false, null);
+                renderDetectionLabels([]); updateDetectionState(false, null, null);
             } finally { isAnalyzingFrame = false; }
         }
 
@@ -1135,11 +1151,17 @@
             const layer = document.getElementById('detection-labels');
             if (layer) layer.replaceChildren();
         }
-        function updateDetectionState(detectedNow, centerAnimal = null) {
+
+        function updateDetectionState(detectedNow, centerAnimal = null, detectedFauna = null) {
             const animalChanged = (currentCenterAnimal?.cls !== centerAnimal?.cls) || (!currentCenterAnimal !== !centerAnimal);
             const stateChanged = (detectedNow !== isObjectDetected);
             isObjectDetected = detectedNow;
             currentCenterAnimal = centerAnimal;
+            if (detectedFauna) {
+                activeTargetFauna = detectedFauna;
+            } else if (!detectedNow) {
+                activeTargetFauna = null;
+            }
             if ((stateChanged || animalChanged) && !isPulling && !isFiringAnim) {
                 refreshActionState();
             }
@@ -1250,7 +1272,12 @@
         function loadCredentials() {
             const savedUrl = localStorage.getItem('xr_supabase_url') || DEFAULT_URL;
             const savedKey = localStorage.getItem('xr_supabase_key') || DEFAULT_KEY;
-            const savedTarget = localStorage.getItem('xr_target_id') || DEFAULT_TARGET;
+            let savedTarget = localStorage.getItem('xr_target_id');
+            // Jika belum diatur atau masih settingan lama, defaultkan ke 'all' agar badak langsung bisa dideteksi & ditangkap
+            if (!savedTarget || savedTarget === 'harimau_sumatra') {
+                savedTarget = DEFAULT_TARGET;
+                localStorage.setItem('xr_target_id', DEFAULT_TARGET);
+            }
 
             document.getElementById('input-url').value = savedUrl;
             document.getElementById('input-key').value = savedKey;
@@ -1289,7 +1316,7 @@
                     schema: 'public',
                     table: 'fauna_state'
                 }, payload => {
-                    if (payload.new.id === currentTargetId && !isCatchingNow && !isFiringAnim) {
+                    if (payload.new && !isCatchingNow && !isFiringAnim) {
                         handleDatabaseUpdate(payload.new, false);
                     }
                 })
@@ -1302,30 +1329,47 @@
                 error
             } = await db
                 .from('fauna_state')
-                .select('*')
-                .eq('id', currentTargetId)
-                .single();
+                .select('*');
 
             if (error) {
                 document.getElementById('status-badge').innerText = 'Koneksi Gagal';
                 return;
             }
 
-            if (data) {
-                handleDatabaseUpdate(data, false);
+            if (data && Array.isArray(data)) {
+                data.forEach(item => {
+                    faunaStateMap[item.id] = item;
+                    if (item.is_caught) {
+                        addToCollection(item);
+                    } else {
+                        removeFromCollection(item.id);
+                    }
+                });
+                if (!currentFauna && data.length > 0) {
+                    currentFauna = faunaStateMap['harimau_sumatra'] || data[0];
+                }
+                if (!isFiringAnim && !isPulling) {
+                    refreshActionState();
+                }
             }
         }
 
         function handleDatabaseUpdate(fauna, fromLocalCatch) {
-            const wasCaught = currentFauna ? currentFauna.is_caught : null;
-            currentFauna = fauna;
+            const wasCaught = faunaStateMap[fauna.id] ? faunaStateMap[fauna.id].is_caught : null;
+            faunaStateMap[fauna.id] = fauna;
+            if (activeTargetFauna && activeTargetFauna.id === fauna.id) {
+                activeTargetFauna = fauna;
+            }
+            if (currentFauna && currentFauna.id === fauna.id) {
+                currentFauna = fauna;
+            }
 
             if (fauna.is_caught) {
                 addToCollection(fauna);
                 if (!isFiringAnim) {
                     refreshActionState();
                 }
-                if (!fromLocalCatch && wasCaught === false && !isFiringAnim) {
+                if (!fromLocalCatch && wasCaught === false && !isFiringAnim && activeTargetFauna?.id === fauna.id) {
                     arrowGroup.style.setProperty('--release-y', '16px');
                     playBowReleaseAndOrbAnimation();
                 }
@@ -1343,8 +1387,6 @@
             const badge = document.getElementById('status-badge');
             const targetText = document.getElementById('target-text');
 
-            if (!currentFauna) return;
-
             targetText.classList.remove('fire-ready');
 
             // 1. Nama hewan di tengah atas menyesuaikan hewan yang ada di tengah layar (statis di UI, tanpa emot)
@@ -1355,35 +1397,45 @@
                 badge.style.borderColor = isObjectDetected ? 'rgba(52, 211, 153, 0.85)' : 'rgba(248, 113, 113, 0.85)';
                 badge.style.color = '#fff';
             } else {
-                badge.innerText = currentFauna.island || 'Sumatra';
+                const activeFauna = activeTargetFauna || currentFauna;
+                badge.innerText = activeFauna ? (activeFauna.island || 'Sumatra') : 'Sumatra';
                 badge.style.background = 'rgba(0, 0, 0, 0.35)';
                 badge.style.borderColor = 'rgba(255, 255, 255, 0.18)';
                 badge.style.color = 'rgba(255, 255, 255, 0.85)';
             }
 
-            if (currentFauna.is_caught) {
+            // Tentukan fauna aktif untuk status indikator tertangkap
+            const targetAnimal = activeTargetFauna || (currentCenterAnimal ? faunaStateMap[CLASS_TO_ID[currentCenterAnimal.cls]] : null) || currentFauna;
+            const isTargetCaught = targetAnimal && (faunaStateMap[targetAnimal.id]?.is_caught || targetAnimal.is_caught);
+
+            if (isTargetCaught) {
                 pillCaught.classList.add('active-caught');
             } else {
                 pillCaught.classList.remove('active-caught');
             }
 
             // 2. Logika busur panah & teks instruksi
-            if (isObjectDetected) {
-                // Hewan di tengah adalah target misi yang tepat
+            if (isObjectDetected && activeTargetFauna) {
+                // Hewan di tengah adalah target yang tepat (Badak atau Harimau) -> BUSUR MENYALA HIJAU
                 bowStage.classList.add('detected');
                 pillCatch.classList.add('active-ready');
-                targetText.innerText = `Tarik panah ke bawah untuk menangkap ${currentFauna.name}!`;
+                if (activeTargetFauna.is_caught) {
+                    targetText.innerText = `${activeTargetFauna.name} sudah tertangkap!`;
+                } else {
+                    targetText.innerText = `Tarik panah ke bawah untuk menangkap ${activeTargetFauna.name}!`;
+                }
             } else if (currentCenterAnimal) {
-                // Ada hewan di tengah tetapi BUKAN target yang dicari
+                // Ada hewan di tengah tetapi bukan target yang dipilih
                 const centerName = FAUNA_CLASS_NAMES[currentCenterAnimal.cls] || 'Fauna';
                 bowStage.classList.remove('detected');
                 pillCatch.classList.remove('active-ready');
-                targetText.innerText = `Bukan target! Ini ${centerName} (Target: ${currentFauna.name})`;
+                targetText.innerText = `Bukan target! Ini ${centerName}`;
             } else {
                 // Tidak ada hewan di tengah (kosong atau hanya di samping layar)
                 bowStage.classList.remove('detected');
                 pillCatch.classList.remove('active-ready');
-                targetText.innerText = `Arahkan panah ke ${currentFauna.name}`;
+                const defaultName = (currentTargetId !== 'all' && currentFauna) ? currentFauna.name : 'fauna';
+                targetText.innerText = `Arahkan panah ke ${defaultName}`;
             }
         }
 
@@ -1469,6 +1521,9 @@
 
             isCatchingNow = true;
 
+            // Target ID yang ditangkap sesuai dengan hewan yang sedang di-lock di tengah kamera
+            const targetIdToCatch = activeTargetFauna ? activeTargetFauna.id : (currentCenterAnimal ? CLASS_TO_ID[currentCenterAnimal.cls] : (currentTargetId !== 'all' ? currentTargetId : 'harimau_sumatra'));
+
             const {
                 data,
                 error
@@ -1478,7 +1533,7 @@
                     is_caught: true,
                     caught_at: new Date().toISOString()
                 })
-                .eq('id', currentTargetId)
+                .eq('id', targetIdToCatch)
                 .select()
                 .single();
 
@@ -1505,7 +1560,7 @@
         }
 
         function renderCollection() {
-            document.getElementById('count-label').innerText = `${myCollection.length}/1`;
+            document.getElementById('count-label').innerText = `${myCollection.length}/2`;
             const listEl = document.getElementById('collection-list');
             if (myCollection.length === 0) {
                 listEl.innerHTML = '<p style="color: #94a3b8; font-size: 13px;">Belum ada fauna yang tertangkap.</p>';
