@@ -357,21 +357,26 @@
         /* Animasi anak panah melesat sangat cepat keluar lewat atas */
         
         .bow-stage.firing #arrow-group {
-            filter: drop-shadow(0 0 12px #ffffff);
-            animation: arrowShootUp 0.42s cubic-bezier(0.32, 0, 0.67, 0) forwards !important;
+            filter: drop-shadow(0 0 16px #ffffff);
+            transition: none !important;
+            animation: arrowShootUp 0.42s cubic-bezier(0.16, 0.84, 0.44, 1) forwards !important;
         }
         
         @keyframes arrowShootUp {
             0% {
-                transform: translate3d(0, var(--release-y, 40px), 0) scale(1);
+                transform: translateY(var(--release-y, 40px)) scale(1);
                 opacity: 1;
             }
-            20% {
-                transform: translate3d(0, -10px, 0) scale(0.96);
+            15% {
+                transform: translateY(-90px) scale(0.95);
                 opacity: 1;
+            }
+            75% {
+                transform: translateY(-560px) scale(0.8);
+                opacity: 0.9;
             }
             100% {
-                transform: translate3d(0, -680px, 0) scale(0.72);
+                transform: translateY(-760px) scale(0.72);
                 opacity: 0;
             }
         }

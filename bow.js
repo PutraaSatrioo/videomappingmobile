@@ -153,7 +153,8 @@
             bowStage.classList.remove('firing', 'arrow-hidden');
             void flash.offsetWidth;
 
-            // Tahap 1: Anak panah melesat cepat ke atas meninggalkan jejak cahaya perlahan
+            // Tahap 1: Anak panah langsung melesat cepat ke atas sambil bercahaya
+            arrowGroup.style.transform = '';
             flash.classList.add('flash-active');
             if (trail) trail.classList.add('active');
             bowStage.classList.add('firing');
