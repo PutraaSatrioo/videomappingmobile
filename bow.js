@@ -195,10 +195,10 @@
                 orb.style.transform = `${startTransform} scale(0.05)`;
                 orb.style.opacity = '0';
 
-                // Beri waktu partikel berputar & terkumpul (900ms) sebelum inti bola mulai terbentuk perlahan
+                // Beri waktu partikel berputar & terkumpul dari berbagai arah (1400ms) sebelum inti bola tumbuh perlahan
                 setTimeout(() => {
                     requestAnimationFrame(() => {
-                        orb.style.transition = 'transform 1.2s cubic-bezier(0.42, 0, 0.58, 1), opacity 1.1s cubic-bezier(0.42, 0, 0.58, 1)';
+                        orb.style.transition = 'transform 1.6s cubic-bezier(0.42, 0, 0.58, 1), opacity 1.5s cubic-bezier(0.42, 0, 0.58, 1)';
                         orb.style.transform = `${startTransform} scale(1.18)`;
                         orb.style.opacity = '1';
 
@@ -245,9 +245,9 @@
 
                                 bowStage.classList.remove('arrow-hidden');
                             }, 1700);
-                        }, 900);
+                        }, 1100);
                     });
-                }, 900);
+                }, 1400);
             }, 850);
         }
 

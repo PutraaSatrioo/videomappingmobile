@@ -300,43 +300,56 @@
             width: 0;
             height: 0;
             pointer-events: none;
+            filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.92));
             z-index: 9;
         }
         .orb-p {
             position: absolute;
-            width: 11px;
-            height: 11px;
-            margin: -5.5px 0 0 -5.5px;
+            width: 14px;
+            height: 14px;
+            margin: -7px 0 0 -7px;
             border-radius: 50%;
-            background: radial-gradient(circle, #ffffff 0%, rgba(221, 214, 254, 0.9) 55%, rgba(255, 255, 255, 0) 100%);
+            background: radial-gradient(
+                circle,
+                #ffffff 0%,
+                rgba(255, 255, 255, 0.96) 30%,
+                rgba(221, 214, 254, 0.85) 58%,
+                rgba(167, 139, 250, 0.35) 78%,
+                rgba(255, 255, 255, 0) 100%
+            );
             opacity: 0;
             transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(0.4);
             will-change: transform, opacity;
         }
+        .orb-p-lg {
+            width: 18px;
+            height: 18px;
+            margin: -9px 0 0 -9px;
+        }
         .orb-p-sm {
-            width: 7px;
-            height: 7px;
-            margin: -3.5px 0 0 -3.5px;
+            width: 9px;
+            height: 9px;
+            margin: -4.5px 0 0 -4.5px;
         }
         #orb-particles.gathering .orb-p {
-            animation: particleGather 1.5s cubic-bezier(0.42, 0, 0.58, 1) var(--pd, 0ms) forwards;
+            animation: particleGather 2.4s cubic-bezier(0.42, 0, 0.58, 1) var(--pd, 0ms) forwards;
         }
         @keyframes particleGather {
             0% {
                 opacity: 0;
-                transform: rotate(0deg) translate3d(var(--px, 0px), var(--py, 0px), 0) scale(0.45);
+                transform: rotate(0deg) translate3d(var(--px, 0px), var(--py, 0px), 0) scale(0.35);
             }
-            25% {
+            20% {
                 opacity: 1;
-                transform: rotate(85deg) translate3d(calc(var(--px, 0px) * 0.85), calc(var(--py, 0px) * 0.85), 0) scale(1.2);
+                transform: rotate(120deg) translate3d(calc(var(--px, 0px) * 0.92), calc(var(--py, 0px) * 0.92), 0) scale(1.25);
             }
-            65% {
-                opacity: 0.95;
-                transform: rotate(220deg) translate3d(calc(var(--px, 0px) * 0.4), calc(var(--py, 0px) * 0.4), 0) scale(0.95);
+            60% {
+                opacity: 0.98;
+                transform: rotate(270deg) translate3d(calc(var(--px, 0px) * 0.45), calc(var(--py, 0px) * 0.45), 0) scale(1.05);
             }
             100% {
                 opacity: 0;
-                transform: rotate(340deg) translate3d(0, 0, 0) scale(0.4);
+                transform: rotate(420deg) translate3d(0, 0, 0) scale(0.4);
             }
         }
 
