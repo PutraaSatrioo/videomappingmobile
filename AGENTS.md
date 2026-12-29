@@ -1,4 +1,4 @@
-# AGENTS.md — Peta Proyek VideoMappingMobile (XR Budaya Indonesia)
+# AGENTS.md — Peta Proyek VideoMappingMobile (Kalana)
 
 Panduan singkat untuk AI agar tidak perlu membaca seluruh file setiap update.
 

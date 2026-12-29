@@ -1,5 +1,5 @@
 -- ============================================================
--- Schema & Seed Supabase untuk XR Budaya Indonesia (fauna_state)
+-- Schema & Seed Supabase untuk Kalana (fauna_state)
 -- Cara pakai: Copy-paste seluruh isi file ini ke Supabase SQL Editor, lalu klik Run.
 -- ============================================================
 
