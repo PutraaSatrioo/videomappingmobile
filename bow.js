@@ -192,16 +192,28 @@
                         orb.style.transform = `${startTransform} scale(1.18)`;
                         orb.style.opacity = '1';
 
-                        // Tahap 3: Tahan sejenak, lalu luncurkan bola cahaya ke bilah bawah (easy ease)
+                        // Tahap 3: Tahan sejenak, lalu luncurkan bola cahaya melengkung & memutar sedikit menuju inventori
                         setTimeout(() => {
                             if (orbParticles) orbParticles.classList.remove('gathering');
-                            orb.style.transition = 'transform 1.15s cubic-bezier(0.42, 0, 0.58, 1), opacity 1.15s cubic-bezier(0.42, 0, 0.58, 1)';
-                            orb.style.transform = `${endTransform} scale(0.18)`;
-                            orb.style.opacity = '0.25';
+                            const midX = (startX + endX) / 2 + 44;
+                            const midY = (startY + endY) / 2 - 18;
+                            const midTransform = `translate3d(${midX}px, ${midY}px, 0) translate(-50%, -50%)`;
+
+                            orb.animate([
+                                { transform: `${startTransform} scale(1.18) rotate(0deg)`, opacity: 1, offset: 0 },
+                                { transform: `${midTransform} scale(0.68) rotate(140deg)`, opacity: 0.85, offset: 0.5 },
+                                { transform: `${endTransform} scale(0.18) rotate(280deg)`, opacity: 0.25, offset: 1 }
+                            ], {
+                                duration: 1200,
+                                easing: 'cubic-bezier(0.42, 0, 0.58, 1)',
+                                fill: 'forwards'
+                            });
 
                             // Tahap 4: Bola cahaya terserap ke inventory/Tertangkap, lalu munculkan panah kembali
                             setTimeout(() => {
-                                orb.style.transition = 'opacity 0.3s cubic-bezier(0.42, 0, 0.58, 1)';
+                                orb.getAnimations().forEach(a => a.cancel());
+                                orb.style.transition = 'opacity 0.28s cubic-bezier(0.42, 0, 0.58, 1)';
+                                orb.style.transform = `${endTransform} scale(0.18)`;
                                 orb.style.opacity = '0';
                                 isFiringAnim = false;
 
@@ -216,7 +228,7 @@
                                 refreshActionState();
 
                                 bowStage.classList.remove('arrow-hidden');
-                            }, 1150);
+                            }, 1200);
                         }, 600);
                     });
                 }, 180);

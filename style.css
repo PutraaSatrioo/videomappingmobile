@@ -226,17 +226,22 @@
         }
         .orb-p {
             position: absolute;
-            width: 10px;
-            height: 10px;
-            margin: -5px 0 0 -5px;
+            width: 11px;
+            height: 11px;
+            margin: -5.5px 0 0 -5.5px;
             border-radius: 50%;
-            background: radial-gradient(circle, #ffffff 0%, rgba(221, 214, 254, 0.85) 55%, rgba(255, 255, 255, 0) 100%);
+            background: radial-gradient(circle, #ffffff 0%, rgba(221, 214, 254, 0.9) 55%, rgba(255, 255, 255, 0) 100%);
             opacity: 0;
             transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(0.4);
             will-change: transform, opacity;
         }
+        .orb-p-sm {
+            width: 7px;
+            height: 7px;
+            margin: -3.5px 0 0 -3.5px;
+        }
         #orb-particles.gathering .orb-p {
-            animation: particleGather 0.7s cubic-bezier(0.42, 0, 0.58, 1) forwards;
+            animation: particleGather 0.72s cubic-bezier(0.42, 0, 0.58, 1) var(--pd, 0ms) forwards;
         }
         @keyframes particleGather {
             0% {
@@ -280,15 +285,15 @@
                 opacity: 1;
             }
             45% {
-                transform: translate3d(0, -14px, 0) scale(0.78);
-                opacity: 0.92;
+                transform: translate3d(0, -16px, 0) scale(0.82);
+                opacity: 0.9;
             }
             80% {
-                transform: translate3d(0, -28px, 0) scale(0.46);
-                opacity: 0.45;
+                transform: translate3d(0, -30px, 0) scale(0.66);
+                opacity: 0.35;
             }
             100% {
-                transform: translate3d(0, -34px, 0) scale(0.28);
+                transform: translate3d(0, -36px, 0) scale(0.6);
                 opacity: 0;
             }
         }
