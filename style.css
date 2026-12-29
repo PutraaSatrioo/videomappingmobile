@@ -166,8 +166,8 @@
             height: 260px;
             overflow: visible;
             filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.75));
-            will-change: transform;
-            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform, opacity;
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s cubic-bezier(0.42, 0, 0.58, 1);
             animation: floatBow 3.2s ease-in-out infinite;
         }
         
@@ -198,18 +198,27 @@
         /* Efek busur bersinar lembut sesaat saat dilepas */
         
         .bow-stage.firing #bow-svg {
-            animation: bowGlowSurge 0.85s ease-in-out forwards;
+            animation: bowGlowSurge 1.25s cubic-bezier(0.42, 0, 0.58, 1) forwards;
+        }
+        
+        .bow-stage.arrow-hidden #bow-svg {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.45s cubic-bezier(0.42, 0, 0.58, 1);
         }
         
         @keyframes bowGlowSurge {
             0% {
                 transform: scale(1.02);
+                opacity: 1;
             }
             30% {
                 transform: scale(1.06);
+                opacity: 0.92;
             }
             100% {
-                transform: scale(1);
+                transform: scale(0.92);
+                opacity: 0;
             }
         }
         /* Transisi muncul kembali anak panah secara mulus setelah bola cahaya masuk */
