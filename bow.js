@@ -192,19 +192,25 @@
                         orb.style.transform = `${startTransform} scale(1.18)`;
                         orb.style.opacity = '1';
 
-                        // Tahap 3: Tahan sejenak, lalu luncurkan bola cahaya melengkung & memutar sedikit menuju inventori
+                        // Tahap 3: Tahan sejenak, lalu luncurkan bola cahaya dengan lintasan melengkung (curve) menuju inventori
                         setTimeout(() => {
                             if (orbParticles) orbParticles.classList.remove('gathering');
-                            const midX = (startX + endX) / 2 + 44;
-                            const midY = (startY + endY) / 2 - 18;
-                            const midTransform = `translate3d(${midX}px, ${midY}px, 0) translate(-50%, -50%)`;
+                            const dx = endX - startX;
+                            const dy = endY - startY;
+                            const pt = (t, curveX) => {
+                                const x = startX + dx * t + curveX;
+                                const y = startY + dy * t;
+                                return `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+                            };
 
                             orb.animate([
-                                { transform: `${startTransform} scale(1.18) rotate(0deg)`, opacity: 1, offset: 0 },
-                                { transform: `${midTransform} scale(0.68) rotate(140deg)`, opacity: 0.85, offset: 0.5 },
-                                { transform: `${endTransform} scale(0.18) rotate(280deg)`, opacity: 0.25, offset: 1 }
+                                { transform: `${pt(0, 0)} scale(1.18) rotate(0deg)`, opacity: 1, offset: 0 },
+                                { transform: `${pt(0.22, 68)} scale(1.0) rotate(75deg)`, opacity: 0.98, offset: 0.25 },
+                                { transform: `${pt(0.52, 86)} scale(0.72) rotate(165deg)`, opacity: 0.9, offset: 0.55 },
+                                { transform: `${pt(0.8, 36)} scale(0.42) rotate(250deg)`, opacity: 0.62, offset: 0.82 },
+                                { transform: `${pt(1, 0)} scale(0.18) rotate(320deg)`, opacity: 0.25, offset: 1 }
                             ], {
-                                duration: 1200,
+                                duration: 1300,
                                 easing: 'cubic-bezier(0.42, 0, 0.58, 1)',
                                 fill: 'forwards'
                             });
@@ -228,7 +234,7 @@
                                 refreshActionState();
 
                                 bowStage.classList.remove('arrow-hidden');
-                            }, 1200);
+                            }, 1300);
                         }, 600);
                     });
                 }, 180);

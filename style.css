@@ -214,6 +214,30 @@
         }
         /* Transisi muncul kembali anak panah secara mulus setelah bola cahaya masuk */
         
+        /* Partikel energi yang terus memutari bola cahaya */
+        .orb-orbit {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            will-change: transform;
+            animation: orbOrbitSpin 1.8s linear infinite;
+        }
+        .orbit-dot {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 8px;
+            height: 8px;
+            margin: -4px 0 0 -4px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffffff 0%, rgba(221, 214, 254, 0.9) 55%, rgba(255, 255, 255, 0) 100%);
+            transform: rotate(var(--ang, 0deg)) translateX(var(--rad, 48px));
+        }
+        @keyframes orbOrbitSpin {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(360deg); }
+        }
+
         /* Partikel energi yang menyatu membentuk bola cahaya */
         #orb-particles {
             position: fixed;
@@ -284,16 +308,16 @@
                 transform: translate3d(0, var(--release-y, 40px), 0) scale(1);
                 opacity: 1;
             }
-            45% {
-                transform: translate3d(0, -16px, 0) scale(0.82);
-                opacity: 0.9;
+            40% {
+                transform: translate3d(0, -24px, 0) scale(0.84);
+                opacity: 0.92;
             }
-            80% {
-                transform: translate3d(0, -30px, 0) scale(0.66);
-                opacity: 0.35;
+            75% {
+                transform: translate3d(0, -64px, 0) scale(0.68);
+                opacity: 0.42;
             }
             100% {
-                transform: translate3d(0, -36px, 0) scale(0.6);
+                transform: translate3d(0, -96px, 0) scale(0.6);
                 opacity: 0;
             }
         }
