@@ -1,0 +1,39 @@
+{
+  "table": "fauna_state",
+  "schema": {
+    "id": "text (primary key)",
+    "name": "text (not null)",
+    "island": "text (not null)",
+    "is_caught": "boolean (default false)",
+    "caught_at": "timestamptz (nullable)"
+  },
+  "data": [
+    {
+      "id": "harimau_sumatra",
+      "name": "Harimau Sumatra",
+      "island": "Sumatra",
+      "is_caught": false,
+      "caught_at": null,
+      "model_class_id": 0,
+      "active": true
+    },
+    {
+      "id": "badak_sumatra",
+      "name": "Badak Sumatra",
+      "island": "Sumatra",
+      "is_caught": false,
+      "caught_at": null,
+      "model_class_id": 1,
+      "active": true
+    },
+    {
+      "id": "merak_jawa",
+      "name": "Merak Jawa",
+      "island": "Jawa",
+      "is_caught": false,
+      "caught_at": null,
+      "model_class_id": 2,
+      "active": false
+    }
+  ]
+}

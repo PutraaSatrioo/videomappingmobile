@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>XR Budaya Indonesia - Catch Scanner</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+    <video id="camera-feed" autoplay playsinline></video>
+    <div id="detection-labels"></div>
+    <div class="vignette"></div>
+    <canvas id="vision-canvas" width="320" height="320" style="display:none;"></canvas>
+    <div id="capture-flash"></div>
+
+    <!-- Bola cahaya putih yang terbang perlahan masuk ke bilah bawah -->
+    <div id="captured-orb"></div>
+
+    <!-- Pesan Hint Singkat -->
+    <div id="hint-toast">Arahkan fauna ke tengah layar, lalu sentuh dan tarik anak panah ke bawah untuk menangkapnya!</div>
+
+    <div class="ui-layer">
+        <!-- Bar Atas -->
+        <div class="top-bar">
+            <!-- Kiri: Pengaturan Supabase -->
+            <button class="icon-btn-top" onclick="toggleSettings(true)" title="Kredensial Supabase">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <polyline points="16 17 21 12 16 7"/>
+          <line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+      </button>
+
+            <!-- Tengah: Status Wilayah -->
+            <div class="status-pill-top" id="status-badge">Menghubungkan...</div>
+
+            <!-- Kanan: Tombol Full Screen -->
+            <button class="icon-btn-top" id="btn-fullscreen" onclick="toggleFullScreen()" title="Layar Penuh">
+        <svg id="icon-fs-enter" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 3 21 3 21 9"/>
+          <polyline points="9 21 3 21 3 15"/>
+          <line x1="21" y1="3" x2="14" y2="10"/>
+          <line x1="3" y1="21" x2="10" y2="14"/>
+        </svg>
+        <svg id="icon-fs-exit" style="display:none;" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="4 14 10 14 10 20"/>
+          <polyline points="20 10 14 10 14 4"/>
+          <line x1="14" y1="10" x2="21" y2="3"/>
+          <line x1="3" y1="21" x2="10" y2="14"/>
+        </svg>
+      </button>
+        </div>
+
+        <!-- Tengah: Ilustrasi Busur & Anak Panah Bercahaya -->
+        <div class="bow-stage" id="bow-stage">
+            <div class="bow-wrapper">
+                <svg id="bow-svg" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Partikel Kilau Cahaya di Sekitar Busur -->
+          <circle class="sparkle" cx="62" cy="82" r="2.2" />
+          <circle class="sparkle" cx="76" cy="68" r="1.6" />
+          <circle class="sparkle" cx="54" cy="102" r="1.5" />
+          <circle class="sparkle" cx="174" cy="96" r="2.0" />
+          <circle class="sparkle" cx="164" cy="148" r="1.8" />
+          <circle class="sparkle" cx="82" cy="154" r="1.7" />
+
+          <!-- Lengkung Busur Bercahaya -->
+          <path id="bow-limb-outer" d="M 32 146 C 68 104, 172 104, 208 146" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+          <path id="bow-limb-inner" d="M 36 144 C 72 108, 168 108, 204 144" stroke="#FFFFFF" stroke-width="1.3" stroke-opacity="0.7" stroke-linecap="round"/>
+
+          <!-- Ujung Kait Busur Kiri & Kanan -->
+          <path id="bow-tip-left" d="M 32 146 C 24 146, 23 153, 30 153 C 35 153, 38 149, 41 148" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+          <path id="bow-tip-right" d="M 208 146 C 216 146, 217 153, 210 153 C 205 153, 202 149, 199 148" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+
+          <!-- Tali Busur -->
+          <path id="bow-string" d="M 32 147 Q 120 147 208 147" stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.9" stroke-linecap="round"/>
+
+          <!-- Grup Anak Panah + Partikel Kilau Saat Dilepas -->
+          <g id="arrow-group">
+            <!-- Kilau Bintang di Sepanjang Anak Panah -->
+            <circle class="arrow-sparkle" cx="120" cy="42" r="3.4" style="--dx: 0px; --dy: -16px;" />
+            <circle class="arrow-sparkle" cx="105" cy="68" r="2.6" style="--dx: -16px; --dy: -8px;" />
+            <circle class="arrow-sparkle" cx="135" cy="72" r="2.6" style="--dx: 16px; --dy: -6px;" />
+            <circle class="arrow-sparkle" cx="110" cy="108" r="2.4" style="--dx: -14px; --dy: 6px;" />
+            <circle class="arrow-sparkle" cx="130" cy="116" r="2.8" style="--dx: 15px; --dy: 8px;" />
+            <circle class="arrow-sparkle" cx="120" cy="145" r="3.0" style="--dx: -6px; --dy: 14px;" />
+
+            <!-- Batang Anak Panah -->
+            <line x1="120" y1="46" x2="120" y2="178" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"/>
+
+            <!-- Ujung Mata Panah Runcing -->
+            <path d="M 108 64 L 120 42 L 132 64" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M 113 62 L 120 49 L 127 62" stroke="#FFFFFF" stroke-width="1.6" stroke-opacity="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+            <!-- Bulu Ekor Panah -->
+            <path d="M 120 142 L 109 152 M 120 142 L 131 152" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M 120 153 L 109 163 M 120 153 L 131 163" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M 120 164 L 109 174 M 120 164 L 131 174" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+        </svg>
+            </div>
+
+            <!-- Ikon Panah Bawah Kecil sebagai Petunjuk Tarik -->
+            <div class="pull-indicator">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="7 11 12 16 17 11"/>
+          <polyline points="7 16 12 21 17 16"/>
+        </svg>
+            </div>
+
+            <div class="subtle-guide" id="target-text">Mencari target...</div>
+        </div>
+
+        <!-- Bilah Bawah -->
+        <div class="bottom-bar">
+            <!-- Kiri: Koleksi (0/1) -->
+            <button class="side-action" id="btn-col" onclick="toggleCollection(true)">
+        <div class="side-icon-box">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            <circle cx="12" cy="10" r="2" fill="#FFFFFF"/>
+          </svg>
+        </div>
+        <span class="side-label" id="count-label">0/2</span>
+      </button>
+
+            <!-- Tengah: Kapsul Frosted Glass (Tarik / Tertangkap) -->
+            <div class="center-pill" id="center-pill">
+                <div class="pill-item" id="pill-catch">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <polyline points="19 12 12 19 5 12"/>
+          </svg>
+                    <span>Tarik</span>
+                </div>
+
+                <div class="pill-item" id="pill-caught">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="7"/>
+            <circle cx="12" cy="12" r="3" fill="currentColor"/>
+          </svg>
+                    <span>Tertangkap</span>
+                </div>
+            </div>
+
+            <!-- Kanan: Hint -->
+            <button class="side-action" onclick="showHint()">
+        <div class="side-icon-box">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+        </div>
+        <span class="side-label">Hint</span>
+      </button>
+        </div>
+    </div>
+
+    <!-- Modal Pengaturan Kredensial Supabase -->
+    <div id="settings-modal" class="modal-overlay">
+        <div class="modal-header">
+            <h2>Kredensial Supabase</h2>
+            <button class="btn-close-modal" onclick="toggleSettings(false)">Tutup</button>
+        </div>
+        <div class="form-group">
+            <label for="input-url">Supabase Project URL</label>
+            <input type="url" id="input-url" placeholder="https://yxwotdesrbxiyhxmhdyk.supabase.co" />
+        </div>
+        <div class="form-group">
+            <label for="input-key">Publishable API Key</label>
+            <input type="text" id="input-key" placeholder="sb_publishable_..." />
+        </div>
+        <div class="form-group">
+            <label for="input-target">Target Fauna</label>
+            <select id="input-target">
+                <option value="all">Otomatis (Semua: Harimau & Badak)</option>
+                <option value="harimau_sumatra">Khusus Harimau Sumatra (harimau_sumatra)</option>
+                <option value="badak_sumatra">Khusus Badak Sumatra (badak_sumatra)</option>
+            </select>
+        </div>
+        <button class="btn-save" onclick="saveCredentials()">Simpan & Hubungkan</button>
+    </div>
+
+    <!-- Modal Laci Koleksi HP -->
+    <div id="inventory-modal" class="modal-overlay">
+        <div class="modal-header">
+            <h2>Koleksi Fauna</h2>
+            <button class="btn-close-modal" onclick="toggleCollection(false)">Tutup</button>
+        </div>
+        <div id="collection-list">
+            <p style="color: #94a3b8; font-size: 13px;">Belum ada fauna yang tertangkap.</p>
+        </div>
+    </div>
+
+    <!-- Dashboard Admin (Otomatis muncul di mode Laptop/Desktop) -->
+    <div id="admin-dashboard" style="display:none;">
+        <div class="admin-container">
+            <div class="admin-header">
+                <div>
+                    <h1>Dashboard Admin — XR Budaya Indonesia</h1>
+                    <p class="admin-subtitle">Mode Laptop aktif (kamera dimatikan). Status tersinkron otomatis dari Supabase.</p>
+                </div>
+                <div class="admin-actions">
+                    <button class="admin-btn admin-btn-secondary" onclick="refreshAdminData()">Refresh</button>
+                    <button class="admin-btn admin-btn-danger" onclick="resetAllFauna()">Reset Semua Hewan</button>
+                </div>
+            </div>
+
+            <div class="admin-stats">
+                <div class="admin-stat-card">
+                    <span class="admin-stat-label">Pemain Online</span>
+                    <strong class="admin-stat-value" id="admin-online-count">0</strong>
+                </div>
+                <div class="admin-stat-card">
+                    <span class="admin-stat-label">Fauna Tertangkap</span>
+                    <strong class="admin-stat-value" id="admin-caught-count">0/0</strong>
+                </div>
+            </div>
+
+            <div class="admin-grid">
+                <section class="admin-card">
+                    <h2>Pemain Sedang Bermain (Live)</h2>
+                    <div id="admin-players-list" class="admin-list">
+                        <p class="admin-empty">Belum ada pemain online.</p>
+                    </div>
+                </section>
+
+                <section class="admin-card">
+                    <h2>Status Fauna & Penangkap</h2>
+                    <div id="admin-fauna-list" class="admin-list">
+                        <p class="admin-empty">Memuat data fauna...</p>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script src="bow.js"></script>
+    <script src="detector.js"></script>
+    <script src="admin.js"></script>
+    <script>
+        if (isMobileMode()) {
+            startCamera();
+            loadCredentials();
+        } else {
+            initAdminDashboard();
+        }
+    </script>
+</body>
+
+</html>
