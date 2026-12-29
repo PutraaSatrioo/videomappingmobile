@@ -189,7 +189,7 @@
         /* Efek busur bersinar lembut sesaat saat dilepas */
         
         .bow-stage.firing #bow-svg {
-            animation: bowGlowSurge 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation: bowGlowSurge 0.85s ease-in-out forwards;
         }
         
         @keyframes bowGlowSurge {
@@ -208,7 +208,7 @@
         #arrow-group {
             opacity: 1;
             will-change: transform, opacity;
-            transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+            transition: opacity 0.6s ease-in-out;
         }
         /* Menahan opacity 0 selama bola cahaya meluncur perlahan menuju bawah */
         
@@ -220,7 +220,7 @@
         /* Animasi anak panah berubah terang bercahaya dan menghilang perlahan saat dilepas */
         
         .bow-stage.firing #arrow-group {
-            animation: arrowBrightFade 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+            animation: arrowBrightFade 0.85s ease-in-out forwards !important;
         }
         
         @keyframes arrowBrightFade {
