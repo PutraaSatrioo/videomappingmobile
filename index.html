@@ -241,43 +241,56 @@
     <!-- Dashboard Admin (Otomatis muncul di mode Laptop/Desktop) -->
     <div id="admin-dashboard" style="display:none;">
         <div class="admin-container">
-            <div class="admin-header">
-                <div>
-                    <h1>Dashboard Admin — XR Budaya Indonesia</h1>
-                    <p class="admin-subtitle">Mode Laptop aktif (kamera dimatikan). Status tersinkron otomatis dari Supabase.</p>
+            <header class="admin-header">
+                <div class="admin-title-group">
+                    <p class="admin-eyebrow">Konsol Operator</p>
+                    <h1>XR Budaya Indonesia</h1>
+                    <p class="admin-subtitle" id="admin-connection-status" aria-live="polite">Menghubungkan ke Supabase...</p>
                 </div>
                 <div class="admin-actions">
-                    <button class="admin-btn admin-btn-secondary" onclick="refreshAdminData()">Refresh</button>
-                    <button class="admin-btn admin-btn-danger" onclick="resetAllFauna()">Reset Semua Hewan</button>
+                    <button type="button" class="admin-btn admin-btn-secondary" id="admin-refresh-btn" onclick="refreshAdminData()">Muat ulang</button>
+                    <button type="button" class="admin-btn admin-btn-danger" id="admin-reset-btn" onclick="resetAllFauna()">Reset semua fauna</button>
                 </div>
-            </div>
+            </header>
 
-            <div class="admin-stats">
-                <div class="admin-stat-card">
-                    <span class="admin-stat-label">Pemain Online</span>
-                    <strong class="admin-stat-value" id="admin-online-count">0</strong>
-                </div>
-                <div class="admin-stat-card">
-                    <span class="admin-stat-label">Fauna Tertangkap</span>
-                    <strong class="admin-stat-value" id="admin-caught-count">0/0</strong>
-                </div>
-            </div>
+            <main>
+                <div id="admin-feedback" class="admin-feedback" role="status" aria-live="polite" hidden></div>
 
-            <div class="admin-grid">
-                <section class="admin-card">
-                    <h2>Pemain Sedang Bermain (Live)</h2>
-                    <div id="admin-players-list" class="admin-list">
-                        <p class="admin-empty">Belum ada pemain online.</p>
+                <section class="admin-metrics" aria-label="Ringkasan sesi">
+                    <div class="admin-metric">
+                        <span class="admin-metric-label">Pemain aktif</span>
+                        <strong class="admin-metric-value" id="admin-online-count">0</strong>
+                    </div>
+                    <div class="admin-metric">
+                        <span class="admin-metric-label">Fauna tertangkap</span>
+                        <strong class="admin-metric-value admin-metric-accent" id="admin-caught-count">0/0</strong>
+                    </div>
+                    <div class="admin-metric">
+                        <span class="admin-metric-label">Pembaruan terakhir</span>
+                        <strong class="admin-metric-value admin-metric-time" id="admin-last-updated">Belum ada</strong>
                     </div>
                 </section>
 
-                <section class="admin-card">
-                    <h2>Status Fauna & Penangkap</h2>
-                    <div id="admin-fauna-list" class="admin-list">
-                        <p class="admin-empty">Memuat data fauna...</p>
-                    </div>
-                </section>
-            </div>
+                <div class="admin-workspace">
+                    <section class="admin-panel" aria-labelledby="admin-fauna-heading">
+                        <div class="admin-panel-head">
+                            <h2 id="admin-fauna-heading">Status fauna dan penangkap</h2>
+                        </div>
+                        <div id="admin-fauna-list" class="admin-table-wrap">
+                            <p class="admin-state">Memuat data fauna...</p>
+                        </div>
+                    </section>
+
+                    <section class="admin-panel" aria-labelledby="admin-players-heading">
+                        <div class="admin-panel-head">
+                            <h2 id="admin-players-heading">Pemain aktif di HP</h2>
+                        </div>
+                        <div id="admin-players-list" class="admin-roster">
+                            <p class="admin-state">Menghubungkan ke daftar pemain...</p>
+                        </div>
+                    </section>
+                </div>
+            </main>
         </div>
     </div>
 
