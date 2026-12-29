@@ -1,5 +1,6 @@
         const DEFAULT_URL = 'https://yxwotdesrbxiyhxmhdyk.supabase.co';
         const DEFAULT_KEY = 'sb_publishable_DA1M1KetGyTfwoea35gWNw_UtYwOTbA';
+        const CREDS_VERSION = '2026-12-29-yxwot';
         const DEFAULT_TARGET = 'all';
         const CLASS_TO_ID = { 0: 'harimau_sumatra', 1: 'badak_sumatra', 2: 'merak_jawa' };
         const FAUNA_CLASS_IDS = { harimau_sumatra: 0, badak_sumatra: 1, merak_jawa: 2 };
@@ -64,7 +65,16 @@
 
         // Menggambar kelenturan busur & tali
 
+        function syncDefaultCredentials() {
+            if (localStorage.getItem('xr_creds_version') !== CREDS_VERSION) {
+                localStorage.setItem('xr_supabase_url', DEFAULT_URL);
+                localStorage.setItem('xr_supabase_key', DEFAULT_KEY);
+                localStorage.setItem('xr_creds_version', CREDS_VERSION);
+            }
+        }
+
         function loadCredentials() {
+            syncDefaultCredentials();
             const savedUrl = localStorage.getItem('xr_supabase_url') || DEFAULT_URL;
             const savedKey = localStorage.getItem('xr_supabase_key') || DEFAULT_KEY;
             let savedTarget = localStorage.getItem('xr_target_id');

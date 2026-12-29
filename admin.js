@@ -18,6 +18,7 @@ function initAdminDashboard() {
     if (uiLayer) uiLayer.style.display = 'none';
     document.getElementById('admin-dashboard').style.display = 'block';
 
+    syncDefaultCredentials();
     const savedUrl = localStorage.getItem('xr_supabase_url') || DEFAULT_URL;
     const savedKey = localStorage.getItem('xr_supabase_key') || DEFAULT_KEY;
     db = window.supabase.createClient(savedUrl, savedKey);
