@@ -142,17 +142,20 @@
             isFiringAnim = true;
 
             const flash = document.getElementById('capture-flash');
+            const trail = document.getElementById('arrow-trail');
             const orb = document.getElementById('captured-orb');
             const pillCaught = document.getElementById('pill-caught');
             const centerPill = document.getElementById('center-pill');
             const colBtn = document.getElementById('btn-col');
 
             flash.classList.remove('flash-active');
+            if (trail) trail.classList.remove('active');
             bowStage.classList.remove('firing', 'arrow-hidden');
             void flash.offsetWidth;
 
-            // Tahap 1: Anak panah berubah terang bercahaya dan menghilang perlahan
+            // Tahap 1: Anak panah melesat cepat ke atas meninggalkan jejak cahaya perlahan
             flash.classList.add('flash-active');
+            if (trail) trail.classList.add('active');
             bowStage.classList.add('firing');
 
             if (navigator.vibrate) navigator.vibrate([85, 45, 160]);
@@ -169,10 +172,15 @@
             const startTransform = `translate3d(${startX}px, ${startY}px, 0) translate(-50%, -50%)`;
             const endTransform = `translate3d(${endX}px, ${endY}px, 0) translate(-50%, -50%)`;
 
+            // Sembunyikan panah begitu selesai melesat keluar layar (420ms)
             setTimeout(() => {
                 bowStage.classList.add('arrow-hidden');
-                bowStage.classList.remove('firing');
                 arrowGroup.style.transform = 'translateY(0px)';
+            }, 420);
+
+            // Tunggu busur mereda (850ms), lalu mulai kumpulkan partikel orb (jejak cahaya tetap fade out sendiri hingga 1.15s)
+            setTimeout(() => {
+                bowStage.classList.remove('firing');
 
                 // Tahap 2: Partikel energi berputar (spiral) menyatu terlebih dahulu sebelum bola muncul
                 if (orbParticles) {
@@ -239,6 +247,6 @@
                         }, 900);
                     });
                 }, 900);
-            }, 1250);
+            }, 850);
         }
 
