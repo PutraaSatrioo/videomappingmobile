@@ -165,6 +165,7 @@
             const endX = endRect.left + endRect.width / 2;
             const endY = endRect.top + endRect.height / 2;
 
+            const orbParticles = document.getElementById('orb-particles');
             const startTransform = `translate3d(${startX}px, ${startY}px, 0) translate(-50%, -50%)`;
             const endTransform = `translate3d(${endX}px, ${endY}px, 0) translate(-50%, -50%)`;
 
@@ -173,42 +174,52 @@
                 bowStage.classList.remove('firing');
                 arrowGroup.style.transform = 'translateY(0px)';
 
-                // Tahap 2: Munculkan bola cahaya putih tepat setelah anak panah selesai menghilang
+                // Tahap 2: Partikel energi menyatu membentuk bola cahaya perlahan
+                if (orbParticles) {
+                    orbParticles.style.transform = `translate3d(${startX}px, ${startY}px, 0)`;
+                    orbParticles.classList.remove('gathering');
+                    void orbParticles.offsetWidth;
+                    orbParticles.classList.add('gathering');
+                }
+
                 orb.style.transition = 'none';
-                orb.style.transform = `${startTransform} scale(0.15)`;
+                orb.style.transform = `${startTransform} scale(0.08)`;
                 orb.style.opacity = '0';
 
-                requestAnimationFrame(() => {
-                    orb.style.transition = 'transform 0.45s ease-in-out, opacity 0.4s ease-in-out';
-                    orb.style.transform = `${startTransform} scale(1.18)`;
-                    orb.style.opacity = '1';
+                setTimeout(() => {
+                    requestAnimationFrame(() => {
+                        orb.style.transition = 'transform 0.65s cubic-bezier(0.42, 0, 0.58, 1), opacity 0.6s cubic-bezier(0.42, 0, 0.58, 1)';
+                        orb.style.transform = `${startTransform} scale(1.18)`;
+                        orb.style.opacity = '1';
 
-                    // Tahap 3: Tahan sejenak, lalu luncurkan bola cahaya ke bilah bawah (ease-in-out)
-                    setTimeout(() => {
-                        orb.style.transition = 'transform 1.15s ease-in-out, opacity 1.15s ease-in-out';
-                        orb.style.transform = `${endTransform} scale(0.18)`;
-                        orb.style.opacity = '0.25';
-
-                        // Tahap 4: Bola cahaya terserap ke inventory/Tertangkap, lalu munculkan panah kembali
+                        // Tahap 3: Tahan sejenak, lalu luncurkan bola cahaya ke bilah bawah (easy ease)
                         setTimeout(() => {
-                            orb.style.transition = 'opacity 0.25s ease-in-out';
-                            orb.style.opacity = '0';
-                            isFiringAnim = false;
+                            if (orbParticles) orbParticles.classList.remove('gathering');
+                            orb.style.transition = 'transform 1.15s cubic-bezier(0.42, 0, 0.58, 1), opacity 1.15s cubic-bezier(0.42, 0, 0.58, 1)';
+                            orb.style.transform = `${endTransform} scale(0.18)`;
+                            orb.style.opacity = '0.25';
 
-                            centerPill.classList.remove('absorb-glow');
-                            void centerPill.offsetWidth;
-                            centerPill.classList.add('absorb-glow');
+                            // Tahap 4: Bola cahaya terserap ke inventory/Tertangkap, lalu munculkan panah kembali
+                            setTimeout(() => {
+                                orb.style.transition = 'opacity 0.3s cubic-bezier(0.42, 0, 0.58, 1)';
+                                orb.style.opacity = '0';
+                                isFiringAnim = false;
 
-                            colBtn.classList.add('bump');
-                            setTimeout(() => colBtn.classList.remove('bump'), 550);
+                                centerPill.classList.remove('absorb-glow');
+                                void centerPill.offsetWidth;
+                                centerPill.classList.add('absorb-glow');
 
-                            renderCollection();
-                            refreshActionState();
+                                colBtn.classList.add('bump');
+                                setTimeout(() => colBtn.classList.remove('bump'), 550);
 
-                            bowStage.classList.remove('arrow-hidden');
-                        }, 1150);
-                    }, 500);
-                });
-            }, 850);
+                                renderCollection();
+                                refreshActionState();
+
+                                bowStage.classList.remove('arrow-hidden');
+                            }, 1150);
+                        }, 600);
+                    });
+                }, 180);
+            }, 1250);
         }
 

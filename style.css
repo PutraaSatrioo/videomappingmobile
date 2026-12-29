@@ -214,10 +214,51 @@
         }
         /* Transisi muncul kembali anak panah secara mulus setelah bola cahaya masuk */
         
+        /* Partikel energi yang menyatu membentuk bola cahaya */
+        #orb-particles {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 0;
+            height: 0;
+            pointer-events: none;
+            z-index: 9;
+        }
+        .orb-p {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            margin: -5px 0 0 -5px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffffff 0%, rgba(221, 214, 254, 0.85) 55%, rgba(255, 255, 255, 0) 100%);
+            opacity: 0;
+            transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(0.4);
+            will-change: transform, opacity;
+        }
+        #orb-particles.gathering .orb-p {
+            animation: particleGather 0.7s cubic-bezier(0.42, 0, 0.58, 1) forwards;
+        }
+        @keyframes particleGather {
+            0% {
+                opacity: 0;
+                transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(0.4);
+            }
+            35% {
+                opacity: 1;
+                transform: translate3d(calc(var(--px, 0px) * 0.55), calc(var(--py, 0px) * 0.55), 0) scale(1.15);
+            }
+            100% {
+                opacity: 0;
+                transform: translate3d(0, 0, 0) scale(0.5);
+            }
+        }
+
         #arrow-group {
             opacity: 1;
+            transform-box: fill-box;
+            transform-origin: center center;
             will-change: transform, opacity;
-            transition: opacity 0.6s ease-in-out;
+            transition: opacity 0.65s cubic-bezier(0.42, 0, 0.58, 1);
         }
         /* Menahan opacity 0 selama bola cahaya meluncur perlahan menuju bawah */
         
@@ -230,7 +271,7 @@
         
         .bow-stage.firing #arrow-group {
             filter: drop-shadow(0 0 14px #ffffff);
-            animation: arrowBrightFade 0.85s ease-in-out forwards !important;
+            animation: arrowBrightFade 1.25s cubic-bezier(0.42, 0, 0.58, 1) forwards !important;
         }
         
         @keyframes arrowBrightFade {
@@ -238,16 +279,16 @@
                 transform: translate3d(0, var(--release-y, 40px), 0) scale(1);
                 opacity: 1;
             }
-            35% {
-                transform: translate3d(0, -18px, 0) scale(1.04);
-                opacity: 1;
+            45% {
+                transform: translate3d(0, -14px, 0) scale(0.78);
+                opacity: 0.92;
             }
-            70% {
-                transform: translate3d(0, -28px, 0) scale(0.62);
-                opacity: 0.7;
+            80% {
+                transform: translate3d(0, -28px, 0) scale(0.46);
+                opacity: 0.45;
             }
             100% {
-                transform: translate3d(0, -34px, 0) scale(0.32);
+                transform: translate3d(0, -34px, 0) scale(0.28);
                 opacity: 0;
             }
         }
