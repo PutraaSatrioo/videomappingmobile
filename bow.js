@@ -174,7 +174,7 @@
                 bowStage.classList.remove('firing');
                 arrowGroup.style.transform = 'translateY(0px)';
 
-                // Tahap 2: Partikel energi menyatu membentuk bola cahaya perlahan
+                // Tahap 2: Partikel energi berputar (spiral) menyatu terlebih dahulu sebelum bola muncul
                 if (orbParticles) {
                     orbParticles.style.transform = `translate3d(${startX}px, ${startY}px, 0)`;
                     orbParticles.classList.remove('gathering');
@@ -183,16 +183,17 @@
                 }
 
                 orb.style.transition = 'none';
-                orb.style.transform = `${startTransform} scale(0.08)`;
+                orb.style.transform = `${startTransform} scale(0.05)`;
                 orb.style.opacity = '0';
 
+                // Beri waktu partikel berputar & terkumpul (900ms) sebelum inti bola mulai terbentuk perlahan
                 setTimeout(() => {
                     requestAnimationFrame(() => {
-                        orb.style.transition = 'transform 0.65s cubic-bezier(0.42, 0, 0.58, 1), opacity 0.6s cubic-bezier(0.42, 0, 0.58, 1)';
+                        orb.style.transition = 'transform 1.2s cubic-bezier(0.42, 0, 0.58, 1), opacity 1.1s cubic-bezier(0.42, 0, 0.58, 1)';
                         orb.style.transform = `${startTransform} scale(1.18)`;
                         orb.style.opacity = '1';
 
-                        // Tahap 3: Tahan sejenak, lalu luncurkan bola cahaya dengan lintasan melengkung (curve) menuju inventori
+                        // Tahap 3: Tahan sejenak agar bola bersinar & partikel mengorbit, lalu melengkung menuju inventori
                         setTimeout(() => {
                             if (orbParticles) orbParticles.classList.remove('gathering');
                             const dx = endX - startX;
@@ -210,7 +211,7 @@
                                 { transform: `${pt(0.8, 36)} scale(0.42) rotate(250deg)`, opacity: 0.62, offset: 0.82 },
                                 { transform: `${pt(1, 0)} scale(0.18) rotate(320deg)`, opacity: 0.25, offset: 1 }
                             ], {
-                                duration: 1300,
+                                duration: 1700,
                                 easing: 'cubic-bezier(0.42, 0, 0.58, 1)',
                                 fill: 'forwards'
                             });
@@ -218,7 +219,7 @@
                             // Tahap 4: Bola cahaya terserap ke inventory/Tertangkap, lalu munculkan panah kembali
                             setTimeout(() => {
                                 orb.getAnimations().forEach(a => a.cancel());
-                                orb.style.transition = 'opacity 0.28s cubic-bezier(0.42, 0, 0.58, 1)';
+                                orb.style.transition = 'opacity 0.35s cubic-bezier(0.42, 0, 0.58, 1)';
                                 orb.style.transform = `${endTransform} scale(0.18)`;
                                 orb.style.opacity = '0';
                                 isFiringAnim = false;
@@ -234,10 +235,10 @@
                                 refreshActionState();
 
                                 bowStage.classList.remove('arrow-hidden');
-                            }, 1300);
-                        }, 600);
+                            }, 1700);
+                        }, 900);
                     });
-                }, 180);
+                }, 900);
             }, 1250);
         }
 

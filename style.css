@@ -265,20 +265,24 @@
             margin: -3.5px 0 0 -3.5px;
         }
         #orb-particles.gathering .orb-p {
-            animation: particleGather 0.72s cubic-bezier(0.42, 0, 0.58, 1) var(--pd, 0ms) forwards;
+            animation: particleGather 1.5s cubic-bezier(0.42, 0, 0.58, 1) var(--pd, 0ms) forwards;
         }
         @keyframes particleGather {
             0% {
                 opacity: 0;
-                transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(0.4);
+                transform: rotate(0deg) translate3d(var(--px, 0px), var(--py, 0px), 0) scale(0.45);
             }
-            35% {
+            25% {
                 opacity: 1;
-                transform: translate3d(calc(var(--px, 0px) * 0.55), calc(var(--py, 0px) * 0.55), 0) scale(1.15);
+                transform: rotate(85deg) translate3d(calc(var(--px, 0px) * 0.85), calc(var(--py, 0px) * 0.85), 0) scale(1.2);
+            }
+            65% {
+                opacity: 0.95;
+                transform: rotate(220deg) translate3d(calc(var(--px, 0px) * 0.4), calc(var(--py, 0px) * 0.4), 0) scale(0.95);
             }
             100% {
                 opacity: 0;
-                transform: translate3d(0, 0, 0) scale(0.5);
+                transform: rotate(340deg) translate3d(0, 0, 0) scale(0.4);
             }
         }
 
