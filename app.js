@@ -156,8 +156,8 @@
         function startAutoSync() {
             fetchLatestState();
             setInterval(() => {
-                if (!isCatchingNow && !isPulling && !isFiringAnim) fetchLatestState();
-            }, 800);
+                if (!isCatchingNow && !isPulling && !isFiringAnim && !document.hidden) fetchLatestState();
+            }, 5000);
 
             db.channel('fauna-updates')
                 .on('postgres_changes', {

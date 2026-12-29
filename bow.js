@@ -171,25 +171,24 @@
                 arrowGroup.style.transform = 'translateY(0px)';
             }, 900);
 
-            // Tahap 2: Munculkan bola cahaya putih & tahan sejenak di tengah
+            // Tahap 2: Munculkan bola cahaya putih (GPU transform3d) & tahan sejenak di tengah
+            const startTransform = `translate3d(${startX}px, ${startY}px, 0) translate(-50%, -50%)`;
+            const endTransform = `translate3d(${endX}px, ${endY}px, 0) translate(-50%, -50%)`;
+
             setTimeout(() => {
                 orb.style.transition = 'none';
-                orb.style.left = startX + 'px';
-                orb.style.top = startY + 'px';
-                orb.style.transform = 'translate(-50%, -50%) scale(0.15)';
+                orb.style.transform = `${startTransform} scale(0.15)`;
                 orb.style.opacity = '0';
 
                 requestAnimationFrame(() => {
-                    orb.style.transition = 'transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease';
-                    orb.style.transform = 'translate(-50%, -50%) scale(1.18)';
+                    orb.style.transition = 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease';
+                    orb.style.transform = `${startTransform} scale(1.18)`;
                     orb.style.opacity = '1';
 
-                    // Tahap 3: Luncurkan bola cahaya perlahan ke bilah bawah
+                    // Tahap 3: Luncurkan bola cahaya ke bilah bawah memakai transform3d (mulus 60fps)
                     setTimeout(() => {
-                        orb.style.transition = 'left 1.45s cubic-bezier(0.25, 0.85, 0.3, 1), top 1.45s cubic-bezier(0.25, 0.85, 0.3, 1), transform 1.45s ease-in-out, opacity 1.45s ease-in';
-                        orb.style.left = endX + 'px';
-                        orb.style.top = endY + 'px';
-                        orb.style.transform = 'translate(-50%, -50%) scale(0.18)';
+                        orb.style.transition = 'transform 1.15s cubic-bezier(0.25, 0.85, 0.3, 1), opacity 1.15s ease-in';
+                        orb.style.transform = `${endTransform} scale(0.18)`;
                         orb.style.opacity = '0.25';
 
                         // Tahap 4: Bola cahaya terserap ke inventory/Tertangkap, perbarui hitungan, lalu munculkan panah kembali
@@ -208,9 +207,9 @@
                             refreshActionState();
 
                             bowStage.classList.remove('arrow-hidden');
-                        }, 1450);
-                    }, 560);
+                        }, 1150);
+                    }, 420);
                 });
-            }, 420);
+            }, 320);
         }
 

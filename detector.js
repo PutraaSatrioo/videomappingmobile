@@ -9,18 +9,20 @@
                 }
                 const stream = await navigator.mediaDevices.getUserMedia({
                     video: {
-                        facingMode: 'environment'
+                        facingMode: 'environment',
+                        width: { ideal: 640 },
+                        height: { ideal: 480 }
                     },
                     audio: false
                 });
                 videoEl.srcObject = stream;
                 videoEl.onloadedmetadata = () => {
                     if (useColorFallback) {
-                        setInterval(analyzeColorFrame, 200);
-                        console.info('Deteksi warna aktif (fallback, setiap 200ms).');
+                        setInterval(analyzeColorFrame, 250);
+                        console.info('Deteksi warna aktif (fallback, setiap 250ms).');
                     } else {
-                        setInterval(analyzeCameraFrame, 180);
-                        console.info('Deteksi ONNX aktif setiap 180ms.');
+                        setInterval(analyzeCameraFrame, 220);
+                        console.info('Deteksi ONNX aktif setiap 220ms.');
                     }
                 };
             } catch (err) {
@@ -49,7 +51,7 @@
         let cachedInputBuffer = null;
 
         async function analyzeCameraFrame() {
-            if (!detectorSession || videoEl.readyState < 2 || isAnalyzingFrame) return;
+            if (!detectorSession || videoEl.readyState < 2 || isAnalyzingFrame || isPulling || isFiringAnim || document.hidden) return;
             isAnalyzingFrame = true;
             try {
                 const size = MODEL_INPUT_SIZE;
