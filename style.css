@@ -334,6 +334,27 @@
         #orb-particles.gathering .orb-p {
             animation: particleGather 2.4s cubic-bezier(0.42, 0, 0.58, 1) var(--pd, 0ms) forwards;
         }
+        #orb-particles.gathering .orb-p-direct {
+            animation: particleGatherDirect 2.1s cubic-bezier(0.42, 0, 0.58, 1) var(--pd, 0ms) forwards;
+        }
+        @keyframes particleGatherDirect {
+            0% {
+                opacity: 0;
+                transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(0.4);
+            }
+            25% {
+                opacity: 1;
+                transform: translate3d(calc(var(--px, 0px) * 0.8), calc(var(--py, 0px) * 0.8), 0) scale(1.35);
+            }
+            65% {
+                opacity: 0.98;
+                transform: translate3d(calc(var(--px, 0px) * 0.35), calc(var(--py, 0px) * 0.35), 0) scale(1.1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate3d(0, 0, 0) scale(0.45);
+            }
+        }
         @keyframes particleGather {
             0% {
                 opacity: 0;
