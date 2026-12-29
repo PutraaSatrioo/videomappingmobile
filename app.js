@@ -24,8 +24,7 @@
         let db = null;
         let isAdminMode = false;
         let presenceChannel = null;
-        let playerName = localStorage.getItem('xr_player_name') || `Pemain-${Math.floor(1000 + Math.random() * 9000)}`;
-        localStorage.setItem('xr_player_name', playerName);
+        let playerName = localStorage.getItem('xr_player_name') || '';
         let myCollection = [];
         let currentTargetId = localStorage.getItem('xr_target_id') || DEFAULT_TARGET;
         let currentFauna = null;
@@ -64,6 +63,33 @@
         const bowTipRight = document.getElementById('bow-tip-right');
 
         // Menggambar kelenturan busur & tali
+
+        function initMobileFlow() {
+            const savedName = (localStorage.getItem('xr_player_name') || '').trim();
+            if (savedName) {
+                playerName = savedName;
+                startCamera();
+                loadCredentials();
+            } else {
+                const loginModal = document.getElementById('login-modal');
+                if (loginModal) loginModal.style.display = 'flex';
+            }
+        }
+
+        function submitPlayerName() {
+            const input = document.getElementById('input-player-name');
+            const nameVal = (input ? input.value : '').trim();
+            if (!nameVal) {
+                alert('Masukkan nama kamu terlebih dahulu.');
+                return;
+            }
+            playerName = nameVal;
+            localStorage.setItem('xr_player_name', playerName);
+            const loginModal = document.getElementById('login-modal');
+            if (loginModal) loginModal.style.display = 'none';
+            startCamera();
+            loadCredentials();
+        }
 
         function syncDefaultCredentials() {
             if (localStorage.getItem('xr_creds_version') !== CREDS_VERSION) {
@@ -271,18 +297,34 @@
             // Target ID yang ditangkap sesuai dengan hewan yang sedang di-lock di tengah kamera
             const targetIdToCatch = activeTargetFauna ? activeTargetFauna.id : (currentCenterAnimal ? CLASS_TO_ID[currentCenterAnimal.cls] : (currentTargetId !== 'all' ? currentTargetId : 'harimau_sumatra'));
 
-            const {
+            let {
                 data,
                 error
             } = await db
                 .from('fauna_state')
                 .update({
                     is_caught: true,
-                    caught_at: new Date().toISOString()
+                    caught_at: new Date().toISOString(),
+                    caught_by: playerName || 'Pemain'
                 })
                 .eq('id', targetIdToCatch)
                 .select()
                 .single();
+
+            // Fallback jika kolom caught_by belum ditambahkan di Supabase
+            if (error && error.message && error.message.toLowerCase().includes('caught_by')) {
+                const retry = await db
+                    .from('fauna_state')
+                    .update({
+                        is_caught: true,
+                        caught_at: new Date().toISOString()
+                    })
+                    .eq('id', targetIdToCatch)
+                    .select()
+                    .single();
+                data = retry.data;
+                error = retry.error;
+            }
 
             isCatchingNow = false;
 

@@ -198,6 +198,19 @@
         </div>
     </div>
 
+    <!-- Modal Login Nama Pemain (Mode HP) -->
+    <div id="login-modal" class="modal-overlay" style="justify-content:center; z-index:15;">
+        <div class="card-item" style="max-width:340px; width:100%; margin:0 auto;">
+            <h2 style="margin-bottom:6px;">XR Budaya Indonesia</h2>
+            <p style="margin-bottom:16px; color:#94a3b8; font-size:13px;">Masukkan nama kamu untuk mulai bermain. Nama akan tampil di layar admin.</p>
+            <div class="form-group">
+                <label for="input-player-name">Nama Pemain</label>
+                <input type="text" id="input-player-name" maxlength="24" placeholder="Contoh: Budi" />
+            </div>
+            <button class="btn-save" onclick="submitPlayerName()">Mulai Bermain</button>
+        </div>
+    </div>
+
     <!-- Dashboard Admin (Otomatis muncul di mode Laptop/Desktop) -->
     <div id="admin-dashboard" style="display:none;">
         <div class="admin-container">
@@ -247,8 +260,7 @@
     <script src="admin.js"></script>
     <script>
         if (isMobileMode()) {
-            startCamera();
-            loadCredentials();
+            initMobileFlow();
         } else {
             initAdminDashboard();
         }
