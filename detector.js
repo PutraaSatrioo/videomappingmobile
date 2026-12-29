@@ -46,15 +46,24 @@
             }
         }
 
+        let cachedInputBuffer = null;
+
         async function analyzeCameraFrame() {
             if (!detectorSession || videoEl.readyState < 2 || isAnalyzingFrame) return;
             isAnalyzingFrame = true;
             try {
                 const size = MODEL_INPUT_SIZE;
-                canvasEl.width = size; canvasEl.height = size;
+                if (canvasEl.width !== size || canvasEl.height !== size) {
+                    canvasEl.width = size;
+                    canvasEl.height = size;
+                }
                 ctx.drawImage(videoEl, 0, 0, size, size);
                 const rgba = ctx.getImageData(0, 0, size, size).data;
-                const planeSize = size * size, input = new Float32Array(planeSize * 3);
+                const planeSize = size * size;
+                if (!cachedInputBuffer || cachedInputBuffer.length !== planeSize * 3) {
+                    cachedInputBuffer = new Float32Array(planeSize * 3);
+                }
+                const input = cachedInputBuffer;
                 for (let i = 0; i < planeSize; i++) {
                     input[i] = rgba[i * 4] / 255;
                     input[planeSize + i] = rgba[i * 4 + 1] / 255;
