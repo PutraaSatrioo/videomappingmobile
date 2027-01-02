@@ -65,8 +65,6 @@ function setAppMode(mode) {
             badge.style.borderColor = 'rgba(212, 163, 89, 0.85)';
             badge.style.color = '#fff';
         }
-        // Mulai muat OpenCV.js di background saat user masuk mode Buat
-        loadOpenCVLazy().catch(() => {});
     } else {
         if (bowStageEl) bowStageEl.style.display = 'flex';
         if (createStageEl) createStageEl.style.display = 'none';
@@ -248,43 +246,11 @@ async function processSourceImage(srcCanvas) {
     document.getElementById('manual-handles').style.display = 'none';
     manualBtn.style.display = 'none';
 
-    // Tampilkan center-crop dulu sambil menunggu deteksi sudut
+    // Tampilkan center-crop 1024x1024 langsung (ringan & tidak bikin HP ngehang)
     drawSquareCenterCrop(srcCanvas, srcCanvas.width, srcCanvas.height, outCanvas);
-    statusEl.innerText = 'Mendeteksi sudut...';
-
-    // Beri 1 frame agar UI sempat merender sebelum OpenCV bekerja
-    await new Promise(r => setTimeout(r, 40));
-
-    try {
-        await loadOpenCVLazy();
-        // Deteksi sudut pada salinan kecil (maks 640px) agar HP tidak ngehang
-        const detectCanvas = document.createElement('canvas');
-        const detScale = Math.min(1, 640 / Math.max(srcCanvas.width, srcCanvas.height));
-        detectCanvas.width = Math.max(1, Math.round(srcCanvas.width * detScale));
-        detectCanvas.height = Math.max(1, Math.round(srcCanvas.height * detScale));
-        detectCanvas.getContext('2d').drawImage(srcCanvas, 0, 0, detectCanvas.width, detectCanvas.height);
-
-        const corners = detectFourCornerMarkers(detectCanvas);
-        manualBtn.style.display = 'inline-flex';
-        manualBtn.innerText = 'Atur Sudut';
-
-        if (corners) {
-            manualCorners = corners;
-            warpWithCorners(srcCanvas, corners, outCanvas);
-            statusEl.innerText = 'Gambar berhasil diluruskan (1024×1024)';
-        } else {
-            manualCorners = [
-                { x: 0.1, y: 0.1 },
-                { x: 0.9, y: 0.1 },
-                { x: 0.9, y: 0.9 },
-                { x: 0.1, y: 0.9 }
-            ];
-            statusEl.innerText = 'Sudut tidak terbaca — geser titik manual';
-            enterManualMode();
-        }
-    } catch (err) {
-        statusEl.innerText = 'OpenCV gagal dimuat — memakai center-crop 1024×1024';
-    }
+    statusEl.innerText = 'Siap dikirim (1024×1024)';
+    manualBtn.style.display = 'inline-flex';
+    manualBtn.innerText = 'Atur Sudut';
 }
 
 function enterManualMode() {
