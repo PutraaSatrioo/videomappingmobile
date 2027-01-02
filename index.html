@@ -155,6 +155,25 @@
             <div class="subtle-guide" id="target-text">Mencari target...</div>
         </div>
 
+        <!-- Tengah: Mode Buat (Frame Kertas & Capture Ikan) -->
+        <div class="create-stage" id="create-stage" style="display:none;">
+            <div class="paper-frame" aria-hidden="true">
+                <span class="pf-corner pf-tl"></span>
+                <span class="pf-corner pf-tr"></span>
+                <span class="pf-corner pf-bl"></span>
+                <span class="pf-corner pf-br"></span>
+            </div>
+            <div class="subtle-guide" id="create-guide">Posisikan gambar ikan di dalam kotak</div>
+            <div class="create-controls">
+                <button type="button" class="capture-btn" id="btn-capture-fish" onclick="captureFishFromCamera()" aria-label="Ambil foto ikan">
+                    <span class="capture-btn-inner"></span>
+                </button>
+                <input type="file" id="create-gallery-input" accept="image/*" style="display:none;" onchange="handleFishGalleryFile(event)" />
+                <button type="button" class="create-gallery-btn" onclick="document.getElementById('create-gallery-input').click()">Galeri</button>
+            </div>
+            <canvas id="fish-capture-canvas" width="2048" height="2048" style="display:none;"></canvas>
+        </div>
+
         <!-- Bilah Bawah -->
         <div class="bottom-bar">
             <!-- Kiri: Koleksi (0/1) -->
@@ -169,23 +188,23 @@
         <span class="side-label" id="count-label">0/2</span>
       </button>
 
-            <!-- Tengah: Kapsul Frosted Glass (Tarik / Tertangkap) -->
+            <!-- Tengah: Kapsul Frosted Glass (Cari / Buat) -->
             <div class="center-pill" id="center-pill">
-                <div class="pill-item" id="pill-catch">
+                <button type="button" class="pill-item active-ready" id="pill-catch" onclick="setAppMode('cari')">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="12" y1="5" x2="12" y2="19"/>
-            <polyline points="19 12 12 19 5 12"/>
+            <circle cx="11" cy="11" r="7"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
-                    <span>Tarik</span>
-                </div>
+                    <span>Cari</span>
+                </button>
 
-                <div class="pill-item" id="pill-caught">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <circle cx="12" cy="12" r="7"/>
-            <circle cx="12" cy="12" r="3" fill="currentColor"/>
+                <button type="button" class="pill-item" id="pill-caught" onclick="setAppMode('buat')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <circle cx="12" cy="13" r="4"/>
           </svg>
-                    <span>Tertangkap</span>
-                </div>
+                    <span>Buat</span>
+                </button>
             </div>
 
             <!-- Kanan: Hint -->
@@ -310,6 +329,7 @@
     <script src="app.js"></script>
     <script src="bow.js"></script>
     <script src="detector.js"></script>
+    <script src="create.js"></script>
     <script src="admin.js"></script>
     <script>
         if (isMobileMode()) {

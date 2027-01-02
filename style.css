@@ -1030,3 +1030,72 @@
     .admin-workspace { grid-template-columns: 1fr; }
     .admin-header { align-items: flex-start; }
 }
+
+/* Mode Buat (Capture Foto Ikan dari Kertas) */
+.create-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    pointer-events: auto;
+    padding: 12px;
+}
+.paper-frame {
+    position: relative;
+    width: min(74vw, 270px);
+    height: min(74vw, 270px);
+    border: 1px dashed rgba(255, 255, 255, 0.45);
+    border-radius: 14px;
+}
+.pf-corner {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-color: #d4a359;
+    border-style: solid;
+    border-width: 0;
+}
+.pf-tl { top: -2px; left: -2px; border-top-width: 4px; border-left-width: 4px; border-top-left-radius: 12px; }
+.pf-tr { top: -2px; right: -2px; border-top-width: 4px; border-right-width: 4px; border-top-right-radius: 12px; }
+.pf-bl { bottom: -2px; left: -2px; border-bottom-width: 4px; border-left-width: 4px; border-bottom-left-radius: 12px; }
+.pf-br { bottom: -2px; right: -2px; border-bottom-width: 4px; border-right-width: 4px; border-bottom-right-radius: 12px; }
+.create-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+}
+.capture-btn {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    border: 3px solid #ffffff;
+    background: rgba(255, 255, 255, 0.18);
+    padding: 5px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.capture-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.capture-btn:active:not(:disabled) { transform: scale(0.92); }
+.capture-btn-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: #ffffff;
+    display: block;
+}
+.create-gallery-btn {
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    background: rgba(15, 23, 42, 0.65);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}

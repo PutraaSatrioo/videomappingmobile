@@ -51,7 +51,7 @@
         let cachedInputBuffer = null;
 
         async function analyzeCameraFrame() {
-            if (!detectorSession || videoEl.readyState < 2 || isAnalyzingFrame || isPulling || isFiringAnim || document.hidden) return;
+            if (!detectorSession || videoEl.readyState < 2 || isAnalyzingFrame || isPulling || isFiringAnim || document.hidden || (typeof appMode !== 'undefined' && appMode === 'buat')) return;
             isAnalyzingFrame = true;
             try {
                 const size = MODEL_INPUT_SIZE;
