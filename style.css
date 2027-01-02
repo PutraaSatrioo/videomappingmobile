@@ -1133,6 +1133,7 @@
 #manual-handles {
     position: absolute;
     inset: 0;
+    pointer-events: none;
 }
 .corner-handle {
     position: absolute;
@@ -1144,6 +1145,7 @@
     background: #d4a359;
     cursor: grab;
     touch-action: none;
+    pointer-events: auto;
 }
 .corner-handle:active { cursor: grabbing; transform: scale(1.15); }
 .create-preview-actions {

@@ -252,9 +252,19 @@ async function processSourceImage(srcCanvas) {
     drawSquareCenterCrop(srcCanvas, srcCanvas.width, srcCanvas.height, outCanvas);
     statusEl.innerText = 'Mendeteksi sudut...';
 
+    // Beri 1 frame agar UI sempat merender sebelum OpenCV bekerja
+    await new Promise(r => setTimeout(r, 40));
+
     try {
         await loadOpenCVLazy();
-        const corners = detectFourCornerMarkers(srcCanvas);
+        // Deteksi sudut pada salinan kecil (maks 640px) agar HP tidak ngehang
+        const detectCanvas = document.createElement('canvas');
+        const detScale = Math.min(1, 640 / Math.max(srcCanvas.width, srcCanvas.height));
+        detectCanvas.width = Math.max(1, Math.round(srcCanvas.width * detScale));
+        detectCanvas.height = Math.max(1, Math.round(srcCanvas.height * detScale));
+        detectCanvas.getContext('2d').drawImage(srcCanvas, 0, 0, detectCanvas.width, detectCanvas.height);
+
+        const corners = detectFourCornerMarkers(detectCanvas);
         manualBtn.style.display = 'inline-flex';
         manualBtn.innerText = 'Atur Sudut';
 
@@ -418,6 +428,9 @@ async function uploadFishBlob(blob) {
         if (navigator.vibrate) navigator.vibrate([50, 40, 80]);
         if (statusEl) statusEl.innerText = 'Berhasil dikirim! Ikan akan muncul di layar Unity.';
         showHint('Ikan berhasil dikirim ke akuarium!');
+        // Bebaskan memori canvas sumber agar HP tetap ringan
+        lastSourceCanvas = null;
+        isManualMode = false;
     } catch (err) {
         if (statusEl) statusEl.innerText = 'Gagal mengirim: ' + (err.message || err);
         showHint('Gagal mengirim: ' + (err.message || err));
