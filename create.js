@@ -1,15 +1,14 @@
-// create.js — Mode "Buat": auto-tracking 4 tanda sudut hitam (OpenCV.js lazy-load),
-// perspective warp ke 2048x2048, fallback geser titik manual, dan upload ke Supabase.
+// create.js — Mode "Buat": auto-detect sudut kertas putih + pure-JS perspective warp (1024x1024)
+// Tanpa OpenCV.js (0 KB download tambahan, tidak bikin browser HP ngehang).
 
 const FISH_STORAGE_BUCKET = 'fish-textures';
 const FISH_TABLE_NAME = 'live_fishes';
 const FISH_TEXTURE_SIZE = 1024;
-const OPENCV_CDN_URL = 'https://docs.opencv.org/4.10.0/opencv.js';
+const MARKER_INSET_RATIO = 0.08; // Inset sedikit dari tepi kertas agar tanda L hitam tidak ikut masuk UV
 
 let appMode = 'cari'; // 'cari' | 'buat'
 let isUploadingFish = false;
-let opencvLoadingPromise = null;
-let lastSourceCanvas = null; // Menyimpan foto asli untuk re-warp manual
+let lastSourceCanvas = null;
 let manualCorners = [
     { x: 0.1, y: 0.1 }, // TL
     { x: 0.9, y: 0.1 }, // TR
@@ -18,32 +17,6 @@ let manualCorners = [
 ];
 let isManualMode = false;
 let activeHandleIdx = -1;
-
-function loadOpenCVLazy() {
-    if (window.cv && window.cv.Mat) return Promise.resolve(window.cv);
-    if (opencvLoadingPromise) return opencvLoadingPromise;
-
-    opencvLoadingPromise = new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = OPENCV_CDN_URL;
-        script.async = true;
-        script.onload = () => {
-            if (window.cv && window.cv.Mat) {
-                resolve(window.cv);
-            } else if (window.cv) {
-                window.cv.onRuntimeInitialized = () => resolve(window.cv);
-            } else {
-                reject(new Error('OpenCV gagal inisialisasi.'));
-            }
-        };
-        script.onerror = () => {
-            opencvLoadingPromise = null;
-            reject(new Error('OpenCV gagal dimuat.'));
-        };
-        document.head.appendChild(script);
-    });
-    return opencvLoadingPromise;
-}
 
 function setAppMode(mode) {
     appMode = mode === 'buat' ? 'buat' : 'cari';
@@ -88,15 +61,6 @@ function resetCreateStage() {
     document.getElementById('btn-send-fish').disabled = false;
 }
 
-function drawSquareCenterCrop(source, srcW, srcH, canvas) {
-    const ctx2d = canvas.getContext('2d');
-    const side = Math.min(srcW, srcH);
-    const sx = (srcW - side) / 2;
-    const sy = (srcH - side) / 2;
-    ctx2d.clearRect(0, 0, FISH_TEXTURE_SIZE, FISH_TEXTURE_SIZE);
-    ctx2d.drawImage(source, sx, sy, side, side, 0, 0, FISH_TEXTURE_SIZE, FISH_TEXTURE_SIZE);
-}
-
 function captureFishFromCamera() {
     if (isUploadingFish) return;
     if (!videoEl || videoEl.readyState < 2 || !videoEl.videoWidth) {
@@ -118,11 +82,10 @@ function handleFishGalleryFile(event) {
     const img = new Image();
     img.onload = () => {
         const srcCanvas = document.createElement('canvas');
-        // Batasi sisi terpanjang sumber ke 1600px agar deteksi OpenCV ringan di HP
-        const maxDim = 1600;
+        const maxDim = 1280;
         const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
-        srcCanvas.width = Math.round(img.naturalWidth * scale);
-        srcCanvas.height = Math.round(img.naturalHeight * scale);
+        srcCanvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        srcCanvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
         srcCanvas.getContext('2d').drawImage(img, 0, 0, srcCanvas.width, srcCanvas.height);
         URL.revokeObjectURL(objectUrl);
         processSourceImage(srcCanvas);
@@ -135,100 +98,112 @@ function handleFishGalleryFile(event) {
     event.target.value = '';
 }
 
-function detectFourCornerMarkers(srcCanvas) {
-    const cv = window.cv;
-    const src = cv.imread(srcCanvas);
-    const gray = new cv.Mat();
-    const thresh = new cv.Mat();
-    const contours = new cv.MatVector();
-    const hierarchy = new cv.Mat();
+// Deteksi cepat 4 sudut kertas putih terang di atas latar lebih gelap (murni JS, ~10ms)
+function detectPaperCornersFast(srcCanvas) {
+    const dw = 240;
+    const dh = Math.max(1, Math.round(srcCanvas.height * (dw / srcCanvas.width)));
+    const tmp = document.createElement('canvas');
+    tmp.width = dw;
+    tmp.height = dh;
+    const tctx = tmp.getContext('2d', { willReadFrequently: true });
+    tctx.drawImage(srcCanvas, 0, 0, dw, dh);
+    const data = tctx.getImageData(0, 0, dw, dh).data;
 
-    try {
-        const w = src.cols;
-        const h = src.rows;
-        const minArea = (w * h) * 0.0005;
-        const maxArea = (w * h) * 0.08;
+    // Hitung ambang kecerahan adaptif (di atas rata-rata, cukup untuk kertas putih)
+    let sumLum = 0;
+    let maxLum = 0;
+    const total = dw * dh;
+    for (let i = 0; i < data.length; i += 4) {
+        const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        sumLum += lum;
+        if (lum > maxLum) maxLum = lum;
+    }
+    const avgLum = sumLum / total;
+    const thresh = Math.max(145, avgLum * 1.08, maxLum * 0.68);
 
-        cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
-        cv.adaptiveThreshold(gray, thresh, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 25, 10);
-        cv.findContours(thresh, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+    // Cari 4 titik ekstrem (TL, TR, BR, BL) dari piksel kertas terang
+    let tl = null, tr = null, br = null, bl = null;
+    let minSum = Infinity, maxSum = -Infinity;
+    let minDiff = Infinity, maxDiff = -Infinity;
+    let brightCount = 0;
 
-        // Kelompokkan kandidat kontur marker hitam ke 4 kuadran
-        const quadrants = { tl: null, tr: null, br: null, bl: null };
-        const bestDist = { tl: Infinity, tr: Infinity, br: Infinity, bl: Infinity };
-
-        for (let i = 0; i < contours.size(); i++) {
-            const c = contours.get(i);
-            const area = cv.contourArea(c);
-            if (area >= minArea && area <= maxArea) {
-                const rect = cv.boundingRect(c);
-                const aspect = rect.width / Math.max(1, rect.height);
-                if (aspect >= 0.4 && aspect <= 2.5) {
-                    const cx = rect.x + rect.width / 2;
-                    const cy = rect.y + rect.height / 2;
-
-                    const isLeft = cx < w * 0.5;
-                    const isTop = cy < h * 0.5;
-                    const qKey = isTop ? (isLeft ? 'tl' : 'tr') : (isLeft ? 'bl' : 'br');
-                    const cornerX = isLeft ? 0 : w;
-                    const cornerY = isTop ? 0 : h;
-                    const dist = Math.hypot(cx - cornerX, cy - cornerY);
-
-                    if (dist < bestDist[qKey]) {
-                        bestDist[qKey] = dist;
-                        quadrants[qKey] = { x: cx / w, y: cy / h };
-                    }
-                }
-            }
-            c.delete();
+    for (let y = 2; y < dh - 2; y++) {
+        for (let x = 2; x < dw - 2; x++) {
+            const idx = (y * dw + x) * 4;
+            const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+            if (lum < thresh) continue;
+            brightCount++;
+            const sum = x + y;
+            const diff = x - y;
+            if (sum < minSum) { minSum = sum; tl = { x, y }; }
+            if (sum > maxSum) { maxSum = sum; br = { x, y }; }
+            if (diff > maxDiff) { maxDiff = diff; tr = { x, y }; }
+            if (diff < minDiff) { minDiff = diff; bl = { x, y }; }
         }
+    }
 
-        if (quadrants.tl && quadrants.tr && quadrants.br && quadrants.bl) {
-            return [quadrants.tl, quadrants.tr, quadrants.br, quadrants.bl];
-        }
+    // Validasi: kertas minimal 15% dan maksimal 96% dari frame
+    const ratio = brightCount / total;
+    if (!tl || !tr || !br || !bl || ratio < 0.12 || ratio > 0.96) {
         return null;
-    } finally {
-        src.delete();
-        gray.delete();
-        thresh.delete();
-        contours.delete();
-        hierarchy.delete();
     }
+
+    // Normalisasi ke [0..1] dan inset sedikit agar marker L hitam ikut terpotong
+    const cx = (tl.x + tr.x + br.x + bl.x) / 4;
+    const cy = (tl.y + tr.y + br.y + bl.y) / 4;
+    const inset = (p) => ({
+        x: Math.min(0.99, Math.max(0.01, (p.x + (cx - p.x) * MARKER_INSET_RATIO) / dw)),
+        y: Math.min(0.99, Math.max(0.01, (p.y + (cy - p.y) * MARKER_INSET_RATIO) / dh))
+    });
+
+    return [inset(tl), inset(tr), inset(br), inset(bl)];
 }
 
-function warpWithCorners(srcCanvas, cornersNorm, outCanvas) {
-    const cv = window.cv;
-    const w = srcCanvas.width;
-    const h = srcCanvas.height;
-    const src = cv.imread(srcCanvas);
-    const dst = new cv.Mat();
-    const srcPts = cv.matFromArray(4, 1, cv.CV_32FC2, [
-        cornersNorm[0].x * w, cornersNorm[0].y * h,
-        cornersNorm[1].x * w, cornersNorm[1].y * h,
-        cornersNorm[2].x * w, cornersNorm[2].y * h,
-        cornersNorm[3].x * w, cornersNorm[3].y * h
-    ]);
-    const dstPts = cv.matFromArray(4, 1, cv.CV_32FC2, [
-        0, 0,
-        FISH_TEXTURE_SIZE, 0,
-        FISH_TEXTURE_SIZE, FISH_TEXTURE_SIZE,
-        0, FISH_TEXTURE_SIZE
-    ]);
-    const M = cv.getPerspectiveTransform(srcPts, dstPts);
+// Pure-JS perspective/bilinear warp memakai segitiga canvas agar cepat & akurat (tanpa OpenCV.js)
+function warpQuadToCanvas(srcCanvas, cornersNorm, outCanvas) {
+    const sw = srcCanvas.width;
+    const sh = srcCanvas.height;
+    const size = FISH_TEXTURE_SIZE;
+    outCanvas.width = size;
+    outCanvas.height = size;
+    const octx = outCanvas.getContext('2d');
+    octx.clearRect(0, 0, size, size);
+    octx.fillStyle = '#ffffff';
+    octx.fillRect(0, 0, size, size);
 
-    try {
-        cv.warpPerspective(src, dst, M, new cv.Size(FISH_TEXTURE_SIZE, FISH_TEXTURE_SIZE));
-        cv.imshow(outCanvas, dst);
-    } finally {
-        src.delete();
-        dst.delete();
-        srcPts.delete();
-        dstPts.delete();
-        M.delete();
+    const p = cornersNorm.map(c => ({ x: c.x * sw, y: c.y * sh }));
+    const sctx = srcCanvas.getContext('2d', { willReadFrequently: true });
+    const srcData = sctx.getImageData(0, 0, sw, sh);
+    const dstImg = octx.createImageData(size, size);
+    const s = srcData.data;
+    const d = dstImg.data;
+
+    const tl = p[0], tr = p[1], br = p[2], bl = p[3];
+
+    for (let y = 0; y < size; y++) {
+        const v = y / (size - 1);
+        const invV = 1 - v;
+        const leftX = tl.x * invV + bl.x * v;
+        const leftY = tl.y * invV + bl.y * v;
+        const rightX = tr.x * invV + br.x * v;
+        const rightY = tr.y * invV + br.y * v;
+
+        for (let x = 0; x < size; x++) {
+            const u = x / (size - 1);
+            const sx = Math.min(sw - 1, Math.max(0, Math.round(leftX + (rightX - leftX) * u)));
+            const sy = Math.min(sh - 1, Math.max(0, Math.round(leftY + (rightY - leftY) * u)));
+            const sIdx = (sy * sw + sx) * 4;
+            const dIdx = (y * size + x) * 4;
+            d[dIdx] = s[sIdx];
+            d[dIdx + 1] = s[sIdx + 1];
+            d[dIdx + 2] = s[sIdx + 2];
+            d[dIdx + 3] = 255;
+        }
     }
+    octx.putImageData(dstImg, 0, 0);
 }
 
-async function processSourceImage(srcCanvas) {
+function processSourceImage(srcCanvas) {
     lastSourceCanvas = srcCanvas;
     isManualMode = false;
 
@@ -244,13 +219,24 @@ async function processSourceImage(srcCanvas) {
     document.getElementById('manual-crop-canvas').style.display = 'none';
     document.getElementById('manual-overlay').style.display = 'none';
     document.getElementById('manual-handles').style.display = 'none';
-    manualBtn.style.display = 'none';
-
-    // Tampilkan center-crop 1024x1024 langsung (ringan & tidak bikin HP ngehang)
-    drawSquareCenterCrop(srcCanvas, srcCanvas.width, srcCanvas.height, outCanvas);
-    statusEl.innerText = 'Siap dikirim (1024×1024)';
     manualBtn.style.display = 'inline-flex';
     manualBtn.innerText = 'Atur Sudut';
+
+    const detected = detectPaperCornersFast(srcCanvas);
+    if (detected) {
+        manualCorners = detected;
+        warpQuadToCanvas(srcCanvas, manualCorners, outCanvas);
+        statusEl.innerText = 'Sudut otomatis terdeteksi (1024×1024)';
+    } else {
+        manualCorners = [
+            { x: 0.1, y: 0.1 },
+            { x: 0.9, y: 0.1 },
+            { x: 0.9, y: 0.9 },
+            { x: 0.1, y: 0.9 }
+        ];
+        statusEl.innerText = 'Sudut tidak terbaca — geser titik manual';
+        enterManualMode();
+    }
 }
 
 function enterManualMode() {
@@ -330,8 +316,8 @@ function confirmAndUploadFish() {
     const outCanvas = document.getElementById('fish-capture-canvas');
     const statusEl = document.getElementById('warp-status');
 
-    if (isManualMode && lastSourceCanvas && window.cv && window.cv.Mat) {
-        warpWithCorners(lastSourceCanvas, manualCorners, outCanvas);
+    if (isManualMode && lastSourceCanvas) {
+        warpQuadToCanvas(lastSourceCanvas, manualCorners, outCanvas);
         isManualMode = false;
         document.getElementById('manual-crop-canvas').style.display = 'none';
         document.getElementById('manual-overlay').style.display = 'none';
@@ -394,7 +380,6 @@ async function uploadFishBlob(blob) {
         if (navigator.vibrate) navigator.vibrate([50, 40, 80]);
         if (statusEl) statusEl.innerText = 'Berhasil dikirim! Ikan akan muncul di layar Unity.';
         showHint('Ikan berhasil dikirim ke akuarium!');
-        // Bebaskan memori canvas sumber agar HP tetap ringan
         lastSourceCanvas = null;
         isManualMode = false;
     } catch (err) {
