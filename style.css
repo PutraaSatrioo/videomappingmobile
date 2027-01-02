@@ -1089,8 +1089,11 @@
     display: block;
 }
 .create-gallery-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     min-height: 44px;
-    padding: 0 16px;
+    padding: 0 18px;
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.45);
     background: rgba(15, 23, 42, 0.65);

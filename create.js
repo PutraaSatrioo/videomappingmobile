@@ -98,9 +98,9 @@ function handleFishGalleryFile(event) {
     event.target.value = '';
 }
 
-// Deteksi cepat 4 sudut kertas putih terang di atas latar lebih gelap (murni JS, ~10ms)
+// Deteksi cepat 4 sudut kertas putih memakai flood-fill dari tengah (abaikan pantulan/ikon di luar kertas)
 function detectPaperCornersFast(srcCanvas) {
-    const dw = 240;
+    const dw = 180;
     const dh = Math.max(1, Math.round(srcCanvas.height * (dw / srcCanvas.width)));
     const tmp = document.createElement('canvas');
     tmp.width = dw;
@@ -109,46 +109,83 @@ function detectPaperCornersFast(srcCanvas) {
     tctx.drawImage(srcCanvas, 0, 0, dw, dh);
     const data = tctx.getImageData(0, 0, dw, dh).data;
 
-    // Hitung ambang kecerahan adaptif (di atas rata-rata, cukup untuk kertas putih)
-    let sumLum = 0;
-    let maxLum = 0;
-    const total = dw * dh;
-    for (let i = 0; i < data.length; i += 4) {
-        const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-        sumLum += lum;
-        if (lum > maxLum) maxLum = lum;
+    // Hitung ambang kecerahan berdasarkan area tengah (tempat kertas berada)
+    let centerSum = 0;
+    let centerCount = 0;
+    const cx0 = Math.floor(dw * 0.35), cx1 = Math.floor(dw * 0.65);
+    const cy0 = Math.floor(dh * 0.35), cy1 = Math.floor(dh * 0.65);
+    for (let y = cy0; y < cy1; y++) {
+        for (let x = cx0; x < cx1; x++) {
+            const idx = (y * dw + x) * 4;
+            centerSum += 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+            centerCount++;
+        }
     }
-    const avgLum = sumLum / total;
-    const thresh = Math.max(145, avgLum * 1.08, maxLum * 0.68);
+    const centerAvg = centerSum / Math.max(1, centerCount);
+    const thresh = Math.max(135, centerAvg * 0.72);
 
-    // Cari 4 titik ekstrem (TL, TR, BR, BL) dari piksel kertas terang
-    let tl = null, tr = null, br = null, bl = null;
-    let minSum = Infinity, maxSum = -Infinity;
-    let minDiff = Infinity, maxDiff = -Infinity;
-    let brightCount = 0;
-
-    for (let y = 2; y < dh - 2; y++) {
-        for (let x = 2; x < dw - 2; x++) {
+    // Mask biner piksel terang
+    const bright = new Uint8Array(dw * dh);
+    for (let y = 0; y < dh; y++) {
+        for (let x = 0; x < dw; x++) {
             const idx = (y * dw + x) * 4;
             const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
-            if (lum < thresh) continue;
-            brightCount++;
-            const sum = x + y;
-            const diff = x - y;
-            if (sum < minSum) { minSum = sum; tl = { x, y }; }
-            if (sum > maxSum) { maxSum = sum; br = { x, y }; }
-            if (diff > maxDiff) { maxDiff = diff; tr = { x, y }; }
-            if (diff < minDiff) { minDiff = diff; bl = { x, y }; }
+            if (lum >= thresh) bright[y * dw + x] = 1;
         }
     }
 
-    // Validasi: kertas minimal 15% dan maksimal 96% dari frame
-    const ratio = brightCount / total;
+    // Flood-fill (BFS) dari area tengah agar hanya mengambil blob kertas utama
+    const visited = new Uint8Array(dw * dh);
+    const qx = new Int32Array(dw * dh);
+    const qy = new Int32Array(dw * dh);
+    let head = 0, tail = 0;
+
+    // Cari titik awal terang terdekat di sekitar tengah gambar
+    const midX = Math.floor(dw / 2);
+    const midY = Math.floor(dh / 2);
+    for (let dy = -12; dy <= 12; dy += 4) {
+        for (let dx = -12; dx <= 12; dx += 4) {
+            const sx = midX + dx, sy = midY + dy;
+            if (sx >= 0 && sx < dw && sy >= 0 && sy < dh) {
+                const pos = sy * dw + sx;
+                if (bright[pos] && !visited[pos]) {
+                    visited[pos] = 1;
+                    qx[tail] = sx; qy[tail] = sy; tail++;
+                }
+            }
+        }
+    }
+
+    if (tail === 0) return null;
+
+    let tl = null, tr = null, br = null, bl = null;
+    let minSum = Infinity, maxSum = -Infinity;
+    let minDiff = Infinity, maxDiff = -Infinity;
+
+    while (head < tail) {
+        const x = qx[head], y = qy[head];
+        head++;
+
+        const sum = x + y;
+        const diff = x - y;
+        if (sum < minSum) { minSum = sum; tl = { x, y }; }
+        if (sum > maxSum) { maxSum = sum; br = { x, y }; }
+        if (diff > maxDiff) { maxDiff = diff; tr = { x, y }; }
+        if (diff < minDiff) { minDiff = diff; bl = { x, y }; }
+
+        // 4-neighbor expansion
+        if (x > 0) { const p = y * dw + (x - 1); if (bright[p] && !visited[p]) { visited[p] = 1; qx[tail] = x - 1; qy[tail] = y; tail++; } }
+        if (x < dw - 1) { const p = y * dw + (x + 1); if (bright[p] && !visited[p]) { visited[p] = 1; qx[tail] = x + 1; qy[tail] = y; tail++; } }
+        if (y > 0) { const p = (y - 1) * dw + x; if (bright[p] && !visited[p]) { visited[p] = 1; qx[tail] = x; qy[tail] = y - 1; tail++; } }
+        if (y < dh - 1) { const p = (y + 1) * dw + x; if (bright[p] && !visited[p]) { visited[p] = 1; qx[tail] = x; qy[tail] = y + 1; tail++; } }
+    }
+
+    const ratio = tail / (dw * dh);
     if (!tl || !tr || !br || !bl || ratio < 0.12 || ratio > 0.96) {
         return null;
     }
 
-    // Normalisasi ke [0..1] dan inset sedikit agar marker L hitam ikut terpotong
+    // Normalisasi ke [0..1] dan inset sedikit agar tanda L hitam tidak ikut masuk
     const cx = (tl.x + tr.x + br.x + bl.x) / 4;
     const cy = (tl.y + tr.y + br.y + bl.y) / 4;
     const inset = (p) => ({
