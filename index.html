@@ -155,23 +155,48 @@
             <div class="subtle-guide" id="target-text">Mencari target...</div>
         </div>
 
-        <!-- Tengah: Mode Buat (Frame Kertas & Capture Ikan) -->
+        <!-- Tengah: Mode Buat (Frame Kertas, Auto-Warp OpenCV.js & Upload Ikan) -->
         <div class="create-stage" id="create-stage" style="display:none;">
-            <div class="paper-frame" aria-hidden="true">
-                <span class="pf-corner pf-tl"></span>
-                <span class="pf-corner pf-tr"></span>
-                <span class="pf-corner pf-bl"></span>
-                <span class="pf-corner pf-br"></span>
+            <!-- Tahap 1: Foto / Pilih Gambar -->
+            <div class="create-step" id="create-step-capture">
+                <div class="paper-frame" aria-hidden="true">
+                    <span class="pf-corner pf-tl"></span>
+                    <span class="pf-corner pf-tr"></span>
+                    <span class="pf-corner pf-bl"></span>
+                    <span class="pf-corner pf-br"></span>
+                </div>
+                <div class="subtle-guide" id="create-guide">Posisikan 4 tanda sudut hitam di dalam kotak</div>
+                <div class="create-controls">
+                    <button type="button" class="capture-btn" id="btn-capture-fish" onclick="captureFishFromCamera()" aria-label="Ambil foto ikan">
+                        <span class="capture-btn-inner"></span>
+                    </button>
+                    <input type="file" id="create-gallery-input" accept="image/*" style="display:none;" onchange="handleFishGalleryFile(event)" />
+                    <button type="button" class="create-gallery-btn" onclick="document.getElementById('create-gallery-input').click()">Galeri</button>
+                </div>
             </div>
-            <div class="subtle-guide" id="create-guide">Posisikan gambar ikan di dalam kotak</div>
-            <div class="create-controls">
-                <button type="button" class="capture-btn" id="btn-capture-fish" onclick="captureFishFromCamera()" aria-label="Ambil foto ikan">
-                    <span class="capture-btn-inner"></span>
-                </button>
-                <input type="file" id="create-gallery-input" accept="image/*" style="display:none;" onchange="handleFishGalleryFile(event)" />
-                <button type="button" class="create-gallery-btn" onclick="document.getElementById('create-gallery-input').click()">Galeri</button>
+
+            <!-- Tahap 2: Preview Hasil Lurus (2048x2048) & Fallback Geser Titik Manual -->
+            <div class="create-step" id="create-step-preview" style="display:none;">
+                <div class="warp-preview-box" id="warp-preview-box">
+                    <canvas id="fish-capture-canvas" width="2048" height="2048"></canvas>
+                    <canvas id="manual-crop-canvas" style="display:none;"></canvas>
+                    <svg id="manual-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" style="display:none;">
+                        <polygon id="manual-poly" points="10,10 90,10 90,90 10,90" fill="rgba(212,163,89,0.18)" stroke="#d4a359" stroke-width="0.9" />
+                    </svg>
+                    <div id="manual-handles" style="display:none;">
+                        <button type="button" class="corner-handle" data-idx="0" aria-label="Sudut kiri atas"></button>
+                        <button type="button" class="corner-handle" data-idx="1" aria-label="Sudut kanan atas"></button>
+                        <button type="button" class="corner-handle" data-idx="2" aria-label="Sudut kanan bawah"></button>
+                        <button type="button" class="corner-handle" data-idx="3" aria-label="Sudut kiri bawah"></button>
+                    </div>
+                </div>
+                <div class="subtle-guide" id="warp-status">Mendeteksi sudut...</div>
+                <div class="create-preview-actions">
+                    <button type="button" class="create-gallery-btn" onclick="resetCreateStage()">Ulangi</button>
+                    <button type="button" class="create-gallery-btn" id="btn-toggle-manual" onclick="toggleManualCorners()" style="display:none;">Atur Sudut</button>
+                    <button type="button" class="create-send-btn" id="btn-send-fish" onclick="confirmAndUploadFish()">Kirim Ikan ke Akuarium</button>
+                </div>
             </div>
-            <canvas id="fish-capture-canvas" width="2048" height="2048" style="display:none;"></canvas>
         </div>
 
         <!-- Bilah Bawah -->
