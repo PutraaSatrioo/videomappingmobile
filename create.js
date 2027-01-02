@@ -3,7 +3,7 @@
 
 const FISH_STORAGE_BUCKET = 'fish-textures';
 const FISH_TABLE_NAME = 'live_fishes';
-const FISH_TEXTURE_SIZE = 2048;
+const FISH_TEXTURE_SIZE = 1024;
 const OPENCV_CDN_URL = 'https://docs.opencv.org/4.10.0/opencv.js';
 
 let appMode = 'cari'; // 'cari' | 'buat'
@@ -271,7 +271,7 @@ async function processSourceImage(srcCanvas) {
         if (corners) {
             manualCorners = corners;
             warpWithCorners(srcCanvas, corners, outCanvas);
-            statusEl.innerText = 'Gambar berhasil diluruskan (2048×2048)';
+            statusEl.innerText = 'Gambar berhasil diluruskan (1024×1024)';
         } else {
             manualCorners = [
                 { x: 0.1, y: 0.1 },
@@ -283,7 +283,7 @@ async function processSourceImage(srcCanvas) {
             enterManualMode();
         }
     } catch (err) {
-        statusEl.innerText = 'OpenCV gagal dimuat — memakai center-crop 2048×2048';
+        statusEl.innerText = 'OpenCV gagal dimuat — memakai center-crop 1024×1024';
     }
 }
 
@@ -371,7 +371,7 @@ function confirmAndUploadFish() {
         document.getElementById('manual-overlay').style.display = 'none';
         document.getElementById('manual-handles').style.display = 'none';
         outCanvas.style.display = 'block';
-        statusEl.innerText = 'Gambar berhasil diluruskan (2048×2048)';
+        statusEl.innerText = 'Gambar berhasil diluruskan (1024×1024)';
     }
 
     outCanvas.toBlob((blob) => {
