@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Live Fish — Kalana</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: #111312;
+            color: #f4f3ef;
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px 18px 40px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 440px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        header {
+            border-bottom: 1px solid #2a2f2c;
+            padding-bottom: 16px;
+        }
+
+        .eyebrow {
+            font-size: 12px;
+            font-weight: 600;
+            color: #d4a359;
+            margin-bottom: 4px;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: #a8aea9;
+            line-height: 1.45;
+        }
+
+        .preview-frame {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background: #181b19;
+            border: 1px dashed #39403c;
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .preview-frame.has-image {
+            border-style: solid;
+            border-color: #d4a359;
+        }
+
+        .preview-placeholder {
+            text-align: center;
+            padding: 24px;
+            color: #a8aea9;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .preview-placeholder strong {
+            display: block;
+            color: #f4f3ef;
+            font-size: 15px;
+            margin-bottom: 4px;
+        }
+
+        #preview-canvas {
+            width: 100%;
+            height: 100%;
+            display: none;
+            object-fit: cover;
+        }
+
+        .preview-frame.has-image #preview-canvas {
+            display: block;
+        }
+
+        .preview-frame.has-image .preview-placeholder {
+            display: none;
+        }
+
+        .source-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .file-input {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+        }
+
+        .btn {
+            min-height: 52px;
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+        }
+
+        .btn:focus-visible {
+            outline: 2px solid #f4f3ef;
+            outline-offset: 2px;
+        }
+
+        .btn-secondary {
+            background: #181b19;
+            color: #f4f3ef;
+            border: 1px solid #39403c;
+        }
+
+        .btn-secondary:hover {
+            background: #232825;
+            border-color: #515b55;
+        }
+
+        .btn-primary {
+            width: 100%;
+            background: #d4a359;
+            color: #111312;
+            border: 1px solid #d4a359;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #e0b26c;
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .meta-note {
+            font-size: 12px;
+            color: #a8aea9;
+            text-align: center;
+        }
+
+        .status-box {
+            padding: 14px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            line-height: 1.45;
+            border: 1px solid transparent;
+            display: none;
+        }
+
+        .status-box.is-loading {
+            display: block;
+            background: #1b2226;
+            border-color: #35505e;
+            color: #c2e0ef;
+        }
+
+        .status-box.is-success {
+            display: block;
+            background: #17271d;
+            border-color: #2f5e42;
+            color: #a9e0bd;
+        }
+
+        .status-box.is-error {
+            display: block;
+            background: #2b1717;
+            border-color: #6b2f2f;
+            color: #f5b3b3;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="container">
+        <header>
+            <p class="eyebrow">Kalana Live Fish</p>
+            <h1>Kirim Ikan ke Akuarium</h1>
+            <p class="subtitle">Foto gambar ikan atau pilih dari galeri. Gambar otomatis di-crop persegi 2048×2048 agar pas dengan tekstur 3D di Unity.</p>
+        </header>
+
+        <section class="preview-frame" id="preview-frame" aria-label="Pratinjau gambar ikan">
+            <div class="preview-placeholder">
+                <strong>Belum ada gambar</strong>
+                Pilih Buka Kamera atau Pilih Galeri di bawah.
+            </div>
+            <canvas id="preview-canvas" width="2048" height="2048"></canvas>
+        </section>
+
+        <div class="source-actions">
+            <input type="file" id="camera-input" class="file-input" accept="image/*" capture="environment" />
+            <label for="camera-input" class="btn btn-secondary">Buka Kamera</label>
+
+            <input type="file" id="gallery-input" class="file-input" accept="image/*" />
+            <label for="gallery-input" class="btn btn-secondary">Pilih Galeri</label>
+        </div>
+
+        <button type="button" id="send-btn" class="btn btn-primary" disabled>
+            Kirim Ikan ke Akuarium
+        </button>
+
+        <p class="meta-note" id="meta-note">Output tekstur: 2048 × 2048 px (JPEG, kualitas 90%).</p>
+
+        <div id="status-box" class="status-box" role="status" aria-live="polite"></div>
+    </main>
+
+    <script>
+        const SUPABASE_URL = 'https://yxwotdesrbxiyhxmhdyk.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_DA1M1KetGyTfwoea35gWNw_UtYwOTbA';
+        const STORAGE_BUCKET = 'fish-textures';
+        const TABLE_NAME = 'live_fishes';
+        const TEXTURE_SIZE = 2048;
+
+        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const cameraInput = document.getElementById('camera-input');
+        const galleryInput = document.getElementById('gallery-input');
+        const previewFrame = document.getElementById('preview-frame');
+        const canvas = document.getElementById('preview-canvas');
+        const ctx = canvas.getContext('2d');
+        const sendBtn = document.getElementById('send-btn');
+        const statusBox = document.getElementById('status-box');
+        const metaNote = document.getElementById('meta-note');
+
+        let processedBlob = null;
+        let isUploading = false;
+
+        function setStatus(message, type) {
+            statusBox.textContent = message;
+            statusBox.className = 'status-box' + (type ? ` is-${type}` : '');
+        }
+
+        function handleFileSelected(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            processedBlob = null;
+            sendBtn.disabled = true;
+            setStatus('Memproses gambar ke 2048×2048...', 'loading');
+
+            const objectUrl = URL.createObjectURL(file);
+            const img = new Image();
+
+            img.onload = () => {
+                // Center-crop (cover) ke 2048x2048 agar tidak gepeng
+                const side = Math.min(img.naturalWidth, img.naturalHeight);
+                const sx = (img.naturalWidth - side) / 2;
+                const sy = (img.naturalHeight - side) / 2;
+
+                ctx.clearRect(0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
+                ctx.drawImage(img, sx, sy, side, side, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
+                URL.revokeObjectURL(objectUrl);
+
+                previewFrame.classList.add('has-image');
+
+                canvas.toBlob((blob) => {
+                    if (!blob) {
+                        setStatus('Gagal mengonversi gambar. Coba pilih file lain.', 'error');
+                        return;
+                    }
+                    processedBlob = blob;
+                    const sizeKb = Math.round(blob.size / 1024);
+                    metaNote.textContent = `Siap dikirim: 2048 × 2048 px (JPEG, ~${sizeKb} KB).`;
+                    sendBtn.disabled = false;
+                    setStatus('', '');
+                }, 'image/jpeg', 0.9);
+            };
+
+            img.onerror = () => {
+                URL.revokeObjectURL(objectUrl);
+                setStatus('Gambar tidak bisa dibaca. Pastikan formatnya JPG/PNG/WebP.', 'error');
+            };
+
+            img.src = objectUrl;
+            event.target.value = '';
+        }
+
+        async function uploadFishTexture() {
+            if (!processedBlob || isUploading) return;
+
+            isUploading = true;
+            sendBtn.disabled = true;
+            sendBtn.textContent = 'Mengirim...';
+            setStatus('Mengunggah tekstur ikan ke server...', 'loading');
+
+            try {
+                const fileName = `fish_${Date.now()}.jpg`;
+
+                const { error: uploadError } = await db.storage
+                    .from(STORAGE_BUCKET)
+                    .upload(fileName, processedBlob, {
+                        contentType: 'image/jpeg',
+                        upsert: false
+                    });
+
+                if (uploadError) {
+                    throw new Error(`Upload gagal: ${uploadError.message}`);
+                }
+
+                const { data: urlData } = db.storage
+                    .from(STORAGE_BUCKET)
+                    .getPublicUrl(fileName);
+
+                const publicUrl = urlData && urlData.publicUrl;
+                if (!publicUrl) {
+                    throw new Error('Public URL gambar tidak ditemukan.');
+                }
+
+                const { error: insertError } = await db
+                    .from(TABLE_NAME)
+                    .insert({
+                        image_url: publicUrl,
+                        spawned: false
+                    });
+
+                if (insertError) {
+                    throw new Error(`Gagal menyimpan ke database: ${insertError.message}`);
+                }
+
+                setStatus('Berhasil! Ikan sudah dikirim dan akan segera muncul di layar Unity.', 'success');
+                processedBlob = null;
+                previewFrame.classList.remove('has-image');
+                metaNote.textContent = 'Output tekstur: 2048 × 2048 px (JPEG, kualitas 90%).';
+            } catch (err) {
+                setStatus(err.message || 'Terjadi kesalahan saat mengirim gambar.', 'error');
+                sendBtn.disabled = false;
+            } finally {
+                isUploading = false;
+                sendBtn.textContent = 'Kirim Ikan ke Akuarium';
+            }
+        }
+
+        cameraInput.addEventListener('change', handleFileSelected);
+        galleryInput.addEventListener('change', handleFileSelected);
+        sendBtn.addEventListener('click', uploadFishTexture);
+    </script>
+</body>
+
+</html>
